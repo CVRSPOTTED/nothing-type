@@ -6,6 +6,8 @@ A Nothing-inspired Android keyboard with offline gesture typing, movable layouts
 
 [Download APK](https://github.com/CVRSPOTTED/nothing-type/releases/latest) · [Version history](https://github.com/CVRSPOTTED/nothing-type/releases) · [Setup and FAQ](docs/SETUP.md) · [Русский](README.ru.md)
 
+> **Rear Glyph Matrix.** The GitHub APK includes the on-screen preview. Build **Nothing Type Glyph** with Nothing’s SDK to show letters, digits and animations on the rear matrix. Verified on a Nothing Phone (3). [Build guide for Phone (3) and Phone (4a) Pro](docs/BUILD.md#glyph-sync-на-nothing-phone-3)
+
 ## Why Nothing Type?
 
 - **Glide to write a word.** Swipe from letter to letter and lift your finger. Choose an alternative in the suggestion strip or press Backspace to undo the last glide word. Recognition uses the active layout and its local dictionary.
@@ -17,11 +19,13 @@ A Nothing-inspired Android keyboard with offline gesture typing, movable layouts
 ## Screenshots
 
 <p align="center">
-  <img src="screenshots/1.1.0/glide.png" width="205" alt="Gliding across letter keys with the gesture trail">
-  <img src="screenshots/1.1.0/one-hand.png" width="205" alt="Keyboard docked to the right for one-handed typing">
-  <img src="screenshots/1.1.0/floating.png" width="205" alt="Floating keyboard with a drag handle">
-  <img src="screenshots/1.1.0/glyph.png" width="205" alt="Glyph Sync controls and preview">
+  <img src="screenshots/1.1.0/phone-keyboard.png" width="205" alt="Keyboard with yellow accents on Nothing Phone (3)">
+  <img src="screenshots/1.1.0/phone-placement.png" width="205" alt="Keyboard placement options on Nothing Phone (3)">
+  <img src="screenshots/1.1.0/phone-style.png" width="205" alt="Fonts, themes and accents on Nothing Phone (3)">
+  <img src="screenshots/1.1.0/phone-glyph.png" width="205" alt="Glyph Sync controls and animation preview on Nothing Phone (3)">
 </p>
+
+Typing modes. [Glide typing](screenshots/1.1.0/glide.png) · [One-handed mode](screenshots/1.1.0/one-hand.png) · [Floating keyboard](screenshots/1.1.0/floating.png)
 
 ## Typing tools
 

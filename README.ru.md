@@ -6,6 +6,8 @@
 
 [Скачать APK](https://github.com/CVRSPOTTED/nothing-type/releases/latest) · [История версий](https://github.com/CVRSPOTTED/nothing-type/releases) · [Настройка и FAQ](docs/SETUP.ru.md) · [English](README.md)
 
+> **Задняя матрица Glyph.** В APK с GitHub доступен экранный предпросмотр. Для вывода букв, цифр и анимаций на заднюю матрицу собери **Nothing Type Glyph** с SDK Nothing. Работу на Phone (3) подтвердили на устройстве. [Инструкция для Phone (3) и Phone (4a) Pro](docs/BUILD.md#glyph-sync-на-nothing-phone-3)
+
 ## Чем выделяется Nothing Type
 
 - **Слово одним жестом.** Проведи пальцем по буквам и отпусти. В полосе подсказок можно выбрать другой вариант, а Backspace отменяет последнее слово, введённое свайпом. Распознавание работает со словарём текущей раскладки прямо на устройстве.
@@ -17,11 +19,13 @@
 ## Скриншоты
 
 <p align="center">
-  <img src="screenshots/1.1.0/glide.png" width="205" alt="Свайп по буквам с видимой траекторией">
-  <img src="screenshots/1.1.0/one-hand.png" width="205" alt="Клавиатура у правого края для набора одной рукой">
-  <img src="screenshots/1.1.0/floating.png" width="205" alt="Плавающая клавиатура с ручкой перемещения">
-  <img src="screenshots/1.1.0/glyph.png" width="205" alt="Настройки и предпросмотр Glyph Sync">
+  <img src="screenshots/1.1.0/phone-keyboard.png" width="205" alt="Клавиатура с жёлтыми акцентами на Nothing Phone (3)">
+  <img src="screenshots/1.1.0/phone-placement.png" width="205" alt="Выбор положения клавиатуры на Nothing Phone (3)">
+  <img src="screenshots/1.1.0/phone-style.png" width="205" alt="Шрифты, темы и акценты на Nothing Phone (3)">
+  <img src="screenshots/1.1.0/phone-glyph.png" width="205" alt="Управление Glyph Sync и предпросмотр анимации на Nothing Phone (3)">
 </p>
+
+Демонстрация режимов ввода. [Свайп-набор](screenshots/1.1.0/glide.png) · [Режим одной руки](screenshots/1.1.0/one-hand.png) · [Плавающая клавиатура](screenshots/1.1.0/floating.png)
 
 ## Возможности набора
 

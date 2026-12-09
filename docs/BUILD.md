@@ -33,13 +33,15 @@ APK появится в `app/build/outputs/apk/debug/app-debug.apk`.
 adb shell am instrument -w -e glyph_sync_probe true dev.nothingtype.testing/dev.nothingtype.testing.EditorSmokeInstrumentation
 ```
 
-### Локальный APK для установки рядом с релизом
+### Nothing Type Glyph для установки рядом с релизом
+
+Проверенная на Nothing Phone (3) версия 1.1.0 собирается из [исходников v1.1.0](https://github.com/CVRSPOTTED/nothing-type/tree/v1.1.0). Скачайте SDK по ссылке выше и укажите путь к нему. Публичное распространение SDK ограничено пунктом 2.1(c) его лицензии, поэтому сборка с ним доступна из исходников.
 
 ```powershell
 .\gradlew.bat "-PglyphMatrixSdk=D:\sdk\glyph-matrix-sdk-2.0.aar" -PstandaloneGlyph=true assembleDebug
 ```
 
-Эта сборка подписывается отладочным ключом и появляется в списке клавиатур как **Nothing Type Glyph**. У неё отдельное хранилище настроек.
+Итоговый файл находится в `app/build/outputs/apk/debug/app-debug.apk`. Установите APK, выберите **Nothing Type Glyph** как клавиатуру Android и включите **Glyph Sync** на вкладке **Glyph**. Сборку можно установить рядом с обычной Nothing Type. У неё отдельные настройки.
 
 ### Локальный APK с подписью владельца
 
