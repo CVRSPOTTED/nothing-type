@@ -17,7 +17,9 @@ APK появится в `app/build/outputs/apk/debug/app-debug.apk`.
 В GitHub Actions его можно скачать в артефакте `nothing-type-debug`
 после успешного прогона. Для просмотра артефактов нужен вход в GitHub.
 
-## Glyph Sync на Nothing Phone (3)
+<a id="glyph-sync-на-nothing-phone-3"></a>
+
+## Glyph Sync на Phone (3) и Phone (4a) Pro
 
 Для локальной проверки скачайте [Glyph Matrix SDK 2.0](https://github.com/Nothing-Developer-Programme/GlyphMatrix-Developer-Kit/blob/999b1143a6bff0dd79db11d21b92c15c56a346b1/glyph-matrix-sdk-2.0.aar) у Nothing и ознакомьтесь с [его лицензией](https://github.com/Nothing-Developer-Programme/GlyphMatrix-Developer-Kit/blob/999b1143a6bff0dd79db11d21b92c15c56a346b1/LICENSE.md). Укажите путь к AAR при сборке.
 
@@ -25,7 +27,7 @@ APK появится в `app/build/outputs/apk/debug/app-debug.apk`.
 .\gradlew.bat "-PglyphMatrixSdk=D:\sdk\glyph-matrix-sdk-2.0.aar" assembleDebug
 ```
 
-После установки откройте вкладку Glyph, включите Glyph Sync и нажмите букву или цифру в поле «Проверить ввод». Режим «Буквы и цифры» выводит последний символ с «Искрами». Режим «Анимация» показывает «Импульс» или «Сканер» без текста. Кнопки под превью проигрывают выбранный эффект на экране. Ползунок яркости также регулирует заднюю матрицу при наборе. Интеграция доступна в локальной отладочной сборке для Phone (3). Обычная сборка и релиз собираются без SDK. Для автоматической проверки на подключённом Phone (3) соберите и установите также `assembleDebugAndroidTest`, затем запустите:
+После установки откройте вкладку Glyph, включите Glyph Sync и нажмите букву или цифру в поле «Проверить ввод». Режим «Буквы и цифры» выводит последний символ с «Искрами». Режим «Анимация» показывает один из шести эффектов без текста. «Каретка» реагирует на Enter. Кнопки под превью проигрывают выбранный эффект на экране. Ползунок яркости также регулирует заднюю матрицу при наборе. По умолчанию «Авто» выбирает экранный предпросмотр для обнаруженной модели. Кнопки Phone (3) и Phone (4a) Pro позволяют сравнить матрицы 25×25 и 13×13. Физическую модель для вывода кадров клавиатура определяет автоматически. Интеграция доступна в локальной отладочной сборке с SDK. Обычная сборка и релиз включают экранный предпросмотр и собираются без SDK. Для автоматической проверки на подключённом Nothing Phone соберите и установите также `assembleDebugAndroidTest`, затем запустите:
 
 ```powershell
 adb shell am instrument -w -e glyph_sync_probe true dev.nothingtype.testing/dev.nothingtype.testing.EditorSmokeInstrumentation

@@ -67,12 +67,13 @@ class KeyboardPanel(
         render()
     }
 
-    private fun row(typing: Boolean = false): LinearLayout = LinearLayout(context).also {
+    private fun row(typing: Boolean = false, header: android.widget.FrameLayout? = null): LinearLayout = LinearLayout(context).also {
         it.orientation = HORIZONTAL
         it.isMotionEventSplittingEnabled = true
         it.isBaselineAligned = false
         it.gravity = android.view.Gravity.CENTER_VERTICAL
-        addView(it, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+        if (header == null) addView(it, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+        else header.addView(it, android.widget.FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         if (typing) typingRows.add(it)
     }
 
@@ -97,23 +98,33 @@ class KeyboardPanel(
 
     private fun key(row: LinearLayout, text: String, weight: Float = 1f, accent: Boolean = false,
                     description: String = text, immediate: Boolean = false, typing: Boolean = immediate,
-                    onPress: () -> Unit): InstantKey {
+                    icon: Int? = null, deleteKey: Boolean = false, onPress: () -> Unit): InstantKey {
         val theme = prefs.palette
         val accentColor = if (accent) prefs.keyboardAccent.color else null
         val fill = when {
             accentColor != null -> accentColor
+            deleteKey -> theme.deleteAccent
             accent -> theme.accent
             prefs.ambient -> (theme.key and 0x00FFFFFF) or 0xD9000000.toInt()
             else -> theme.key
         }
         val ink = when {
             accentColor != null -> prefs.keyboardAccent.ink
+            deleteKey -> theme.deleteAccentInk
             accent -> theme.accentInk
             else -> theme.ink
         }
         val button = context.action(text, fill, ink, prefs.radius)
         button.background = keyBackground(fill)
-        button.typeface = keyTypeface
+        if (icon != null) {
+            button.toolbarIcon = context.getDrawable(icon)?.mutate()?.apply { setTint(ink) }
+        } else {
+            button.typeface = keyTypeface
+            val fontSize = if (text.length > 4) 12 else prefs.fontSize
+            button.textSize = fontSize.toFloat()
+            button.setAutoSizeTextTypeUniformWithConfiguration(10, maxOf(12, fontSize), 1,
+                android.util.TypedValue.COMPLEX_UNIT_SP)
+        }
         button.contentDescription = description
         button.instant = immediate && prefs.instantInput
         button.immediateRelease = !button.instant && (typing || prefs.instantInput)
@@ -122,9 +133,6 @@ class KeyboardPanel(
             lastTypingKey?.confirmPendingTap()
             lastTypingKey = it
         }
-        button.textSize = if (text.length > 4) 12f else prefs.fontSize.toFloat()
-        button.setAutoSizeTextTypeUniformWithConfiguration(10, maxOf(12, if (text.length > 4) 12 else prefs.fontSize), 1,
-            android.util.TypedValue.COMPLEX_UNIT_SP)
         val landscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
         val height = if (landscape && resources.configuration.smallestScreenWidthDp < 600) prefs.landscapeHeight else prefs.keyHeight
         row.addView(button, LayoutParams(0, context.dp(height), weight).apply { setMargins(context.dp(prefs.keyGap), context.dp(3), context.dp(prefs.keyGap), context.dp(3)) })
@@ -152,8 +160,7 @@ class KeyboardPanel(
     }
 
     private fun tool(line: LinearLayout, icon: Int, label: String, onPress: () -> Unit): InstantKey {
-        return key(line, "", description = label, onPress = onPress).apply {
-            toolbarIcon = context.getDrawable(icon)?.mutate()?.also { it.setTint(prefs.palette.ink) }
+        return key(line, "", description = label, icon = icon, onPress = onPress).apply {
             background = android.graphics.drawable.RippleDrawable(
                 android.content.res.ColorStateList.valueOf(0x337F7F7F), null,
                 rounded(android.graphics.Color.WHITE, context.dp(24).toFloat()))
@@ -266,29 +273,42 @@ class KeyboardPanel(
         popup.showAsDropDown(anchor, left - anchorBounds.left, -anchor.height - popupHeight - context.dp(6), Gravity.START)
     }
 
+    private fun addEnterKey(line: LinearLayout, weight: Float) {
+        val icon = when (enterLabel) {
+            "↵" -> R.drawable.key_enter
+            "→" -> R.drawable.key_go
+            else -> null
+        }
+        key(line, enterLabel, weight, accent = true, description = context.getString(R.string.enter_label, enterLabel),
+            typing = true, icon = icon) { command(Command.ENTER) }.iconSizeDp = 26
+    }
+
     private fun addDeleteKey(line: LinearLayout) {
-        key(line, "⌫", 1.2f, accent = true, description = context.getString(R.string.delete_character), immediate = true) {
-            command(Command.DELETE)
-        }.apply {
+        key(line, "⌫", 1.2f, accent = true, description = context.getString(R.string.delete_character),
+            immediate = true, icon = R.drawable.key_backspace, deleteKey = true) { command(Command.DELETE) }.apply {
             repeatDelete = true
             iconSizeDp = 28
-            toolbarIcon = context.getDrawable(R.drawable.key_backspace)?.mutate()?.apply { setTint(currentTextColor) }
         }
     }
 
     fun updateSuggestions(values: List<String>) {
+        if (cachedCandidates == values) return
         cachedCandidates = values
+        updateHeader()
+    }
+
+    private fun updateHeader() {
+        val values = cachedCandidates
         val speaking = voiceStatus != context.getString(R.string.voice_idle) && voiceRow != null
         val show = values.isNotEmpty() && candidatesRow != null
-        // Without a toolbar there is no replacement row. Reserve its height from
-        // the start so suggestions never move the keys under a typing finger.
-        candidatesRow?.visibility = if (speaking) GONE else if (show) VISIBLE else if (prefs.toolbar) GONE else INVISIBLE
-        toolsRow?.visibility = if (speaking || show) GONE else VISIBLE
-        voiceRow?.visibility = if (speaking) VISIBLE else GONE
+        candidatesRow?.visibility = if (show && !speaking) VISIBLE else INVISIBLE
+        toolsRow?.visibility = if (speaking || show) INVISIBLE else VISIBLE
+        voiceRow?.visibility = if (speaking) VISIBLE else INVISIBLE
         candidateButtons.forEachIndexed { index, button ->
             val text = values.getOrNull(index).orEmpty()
-            if (button.text != text) button.text = text
             val enabled = index < values.size
+            if (button.text == text && button.isEnabled == enabled && button.contentDescription != null) return@forEachIndexed
+            if (button.text != text) button.text = text
             if (button.isEnabled != enabled) button.isEnabled = enabled
             val description = if (enabled) context.getString(R.string.suggestion_label, text)
                 else context.getString(R.string.no_suggestion)
@@ -309,7 +329,7 @@ class KeyboardPanel(
                 else prefs.keyboardAccent.color ?: prefs.palette.voiceAccent)
             invalidate()
         }
-        updateSuggestions(cachedCandidates)
+        updateHeader()
     }
     fun updateVoicePreview(text: String) {
         voicePreview = text
@@ -386,8 +406,13 @@ class KeyboardPanel(
         ambientDrawable = if (prefs.ambient) AmbientDrawable(prefs.palette.canvas) else null
         background = ambientDrawable ?: rounded(prefs.palette.canvas, context.dp(20).toFloat())
         effectVisibility()
+        val showCandidates = prefs.suggestions && !sensitive && !numeric && state.layer != Layer.EMOJI
+        val header = if (prefs.toolbar || showCandidates) android.widget.FrameLayout(context).also {
+            // All rows share a slot, so toggling visibility never removes a row from layout.
+            addView(it, LayoutParams(LayoutParams.MATCH_PARENT, context.dp(48) + 2 * context.dp(3)))
+        } else null
         if (prefs.toolbar) {
-            val tools = row().also { toolsRow = it }
+            val tools = row(header = header).also { toolsRow = it }
             if (!sensitive && !numeric) {
                 tool(tools, R.drawable.tool_emoji, context.getString(R.string.emoji)) {
                     state.layer = if (state.layer == Layer.EMOJI) Layer.LETTERS else Layer.EMOJI
@@ -402,7 +427,7 @@ class KeyboardPanel(
             }
         }
         if (prefs.toolbar && !sensitive && !numeric) {
-            val listening = row().also { voiceRow = it; it.visibility = GONE }
+            val listening = row(header = header).also { voiceRow = it; it.visibility = INVISIBLE }
             voiceSummary = android.widget.TextView(context).apply {
                 text = voicePreview.ifBlank { voiceStatus }
                 textSize = 14f
@@ -412,12 +437,12 @@ class KeyboardPanel(
                 ellipsize = android.text.TextUtils.TruncateAt.END
                 accessibilityLiveRegion = ACCESSIBILITY_LIVE_REGION_POLITE
                 setPadding(context.dp(8), 0, context.dp(8), 0)
-            }.also { listening.addView(it, LayoutParams(0, context.dp(54), 4f)) }
+            }.also { listening.addView(it, LayoutParams(0, context.dp(48) + 2 * context.dp(3), 4f)) }
             tool(listening, R.drawable.tool_mic, context.getString(R.string.voice_stop)) { command(Command.VOICE) }
                 .toolbarIcon?.setTint(prefs.keyboardAccent.color ?: prefs.palette.voiceAccent)
         }
-        if (prefs.suggestions && !sensitive && !numeric && state.layer != Layer.EMOJI) {
-            val candidates = row().also { candidatesRow = it }
+        if (showCandidates) {
+            val candidates = row(header = header).also { candidatesRow = it }
             tool(candidates, R.drawable.tool_settings, context.getString(R.string.settings)) { command(Command.SETTINGS) }
             repeat(3) { index ->
                 val button = key(candidates, "") { cachedCandidates.getOrNull(index)?.let(chooseSuggestion) }
@@ -426,8 +451,8 @@ class KeyboardPanel(
                 button.background = rounded(android.graphics.Color.TRANSPARENT, 0f)
                 candidateButtons.add(button)
             }
-            updateSuggestions(cachedCandidates)
         }
+        updateHeader()
         val rows = state.rows()
         val hasImportedNumberRow = state.language == Language.CUSTOM && state.importedLayout?.rows?.size == 4
         if (prefs.numbers && state.layer == Layer.LETTERS && !hasImportedNumberRow) {
@@ -478,11 +503,16 @@ class KeyboardPanel(
         }
         val bottom = row(typing = true)
         if (numeric) {
-            key(bottom, enterLabel, accent = true, typing = true) { command(Command.ENTER) }
+            addEnterKey(bottom, 1f)
             return
         }
         key(bottom, if (state.layer == Layer.LETTERS) "?123" else "ABC", 1.2f) {
             state.layer = if (state.layer == Layer.LETTERS) Layer.SYMBOLS else Layer.LETTERS; render()
+        }.apply {
+            prefs.palette.shiftAccent?.let { blue ->
+                background = keyBackground(blue)
+                setTextColor(Color.WHITE)
+            }
         }
         addAlternatives(key(bottom, ",", typing = true) { commit(",") }, listOf(";", ":", "«", "»"))
         val enabled = prefs.enabledLanguages
@@ -492,25 +522,31 @@ class KeyboardPanel(
             val next = enabled[(enabled.indexOf(state.language) + 1) % enabled.size]
             key(bottom, "", 0.9f,
                 description = context.getString(R.string.switch_to_language, prefs.layoutTitle(next)),
-                immediate = true) { changeLanguage(next) }.apply {
-                toolbarIcon = context.getDrawable(R.drawable.key_globe)?.mutate()?.apply { setTint(currentTextColor) }
-            }
+                immediate = true, icon = R.drawable.key_globe) { changeLanguage(next) }
         }
-        val spaceDescription = if (canSwitch && !languageButton)
-            context.getString(R.string.space_language_help, state.layoutTitle)
-            else context.getString(R.string.space_button_help)
+        val swipeLanguage = canSwitch && prefs.languageSwitch == LanguageSwitch.SPACE_SWIPE
+        val spaceDescription = when {
+            swipeLanguage -> context.getString(R.string.space_swipe_help, state.layoutTitle)
+            else -> context.getString(R.string.space_button_help)
+        }
         val space = key(bottom, state.language.space,
             if (languageButton) 2.7f else 3.6f,
             description = spaceDescription, typing = true) { commit(" ") }
         space.spaceLegend = true
         space.moveCursor = { command(if (it < 0) Command.LEFT else Command.RIGHT) }
-        if (canSwitch && !languageButton) space.setOnLongClickListener { showLanguages(space); true }
+        if (swipeLanguage) space.onHeldSwipe = { direction ->
+            val currentIndex = enabled.indexOf(state.language)
+            val nextIndex = (currentIndex + direction + enabled.size) % enabled.size
+            changeLanguage(enabled[nextIndex])
+        }
         space.accessibilityDelegate = object : android.view.View.AccessibilityDelegate() {
             override fun onInitializeAccessibilityNodeInfo(
                 host: android.view.View,
                 info: android.view.accessibility.AccessibilityNodeInfo
             ) {
                 super.onInitializeAccessibilityNodeInfo(host, info)
+                if (swipeLanguage) info.addAction(android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction(
+                    R.id.action_choose_language, context.getString(R.string.keyboard_languages)))
                 info.addAction(android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction(
                     R.id.action_cursor_left, context.getString(R.string.cursor_left)))
                 info.addAction(android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction(
@@ -519,6 +555,7 @@ class KeyboardPanel(
 
             override fun performAccessibilityAction(host: android.view.View, action: Int, args: android.os.Bundle?): Boolean {
                 when (action) {
+                    R.id.action_choose_language -> if (swipeLanguage) showLanguages(space) else return false
                     R.id.action_cursor_left -> command(Command.LEFT)
                     R.id.action_cursor_right -> command(Command.RIGHT)
                     else -> return super.performAccessibilityAction(host, action, args)
@@ -528,7 +565,7 @@ class KeyboardPanel(
         }
         addAlternatives(key(bottom, ".", typing = true) { commit(".") }, listOf("…", "!", "?", "—", "/"))
         if (state.layer == Layer.EMOJI) addDeleteKey(bottom)
-        key(bottom, enterLabel, 1.3f, true, context.getString(R.string.enter_label, enterLabel), typing = true) { command(Command.ENTER) }
+        addEnterKey(bottom, 1.3f)
         if (state.layer in listOf(Layer.SYMBOLS, Layer.SYMBOLS_MORE) && (prefs.numbers || hasImportedNumberRow)) {
             // Distribute the missing letter-mode number row, including its margins, in pixels.
             // Keep the toolbar and navigation area at their original sizes.

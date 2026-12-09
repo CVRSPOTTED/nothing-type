@@ -17,19 +17,23 @@ enum class Palette(
     val accentInk: Int,
     val functionKey: Int,
     val shiftAccent: Int? = null,
-    val voiceAccent: Int = accent
+    val voiceAccent: Int = accent,
+    val deleteAccent: Int = accent,
+    val deleteAccentInk: Int = accentInk
 ) {
     DARK(Color.BLACK, 0xFF202020.toInt(), 0xFFF2F2F2.toInt(), Color.WHITE, Color.BLACK, 0xFF484848.toInt()),
     LIGHT(0xFFEBEBE8.toInt(), Color.WHITE, 0xFF161616.toInt(), 0xFF1E1E1E.toInt(), Color.WHITE, 0xFFD0D0CE.toInt()),
     DESSAU(
-        canvas = 0xFF30312F.toInt(),
-        key = 0xFF424F59.toInt(),
-        ink = 0xFFF2F2F2.toInt(),
-        accent = 0xFFFFCC26.toInt(),
-        accentInk = 0xFF161616.toInt(),
-        functionKey = 0xFF202426.toInt(),
-        shiftAccent = 0xFF245BC5.toInt(),
-        voiceAccent = 0xFFFF544A.toInt()
+        canvas = 0xFF363734.toInt(),
+        key = 0xFF48545E.toInt(),
+        ink = 0xFFF4F3EF.toInt(),
+        accent = 0xFFFFCC24.toInt(),
+        accentInk = 0xFF191917.toInt(),
+        functionKey = 0xFF1C1D1C.toInt(),
+        shiftAccent = 0xFF245EAA.toInt(),
+        voiceAccent = 0xFFFF514B.toInt(),
+        deleteAccent = 0xFFC6242B.toInt(),
+        deleteAccentInk = Color.WHITE
     )
 }
 
@@ -40,7 +44,7 @@ enum class KeyboardAccent(val color: Int?, val ink: Int = Color.WHITE) {
     PURPLE(0xFF7044B8.toInt())
 }
 
-enum class LanguageSwitch { SPACE_HOLD, BUTTON }
+enum class LanguageSwitch { BUTTON, SPACE_SWIPE }
 
 class Preferences(context: Context) {
     private val data = context.getSharedPreferences("keyboard", Context.MODE_PRIVATE)
@@ -145,7 +149,7 @@ class Preferences(context: Context) {
     }
     var languageSwitch: LanguageSwitch
         get() = LanguageSwitch.entries.firstOrNull { it.name == data.getString("language_switch", null) }
-            ?: LanguageSwitch.SPACE_HOLD
+            ?: LanguageSwitch.SPACE_SWIPE
         set(value) { data.edit().putString("language_switch", value.name).apply() }
     var keyHeight: Int
         get() = data.getInt("height", 48).coerceIn(40, 60)
@@ -159,6 +163,16 @@ class Preferences(context: Context) {
     var compactRussian: Boolean
         get() = data.getBoolean("compact_russian", true)
         set(value) { data.edit().putBoolean("compact_russian", value).apply() }
+    internal var glyphPreviewOverride: GlyphDevice?
+        get() {
+            val saved = data.getString("glyph_preview_device", null)
+            return GlyphDevice.entries.firstOrNull { it.name == saved }
+        }
+        set(value) { data.edit().putString("glyph_preview_device", value?.name).apply() }
+
+    internal val glyphPreviewDevice: GlyphDevice
+        get() = glyphPreviewOverride ?: GlyphDevice.current ?: GlyphDevice.PHONE_3
+
     internal var glyphMode: GlyphMode
         get() {
             val saved = data.getString("glyph_mode", null)

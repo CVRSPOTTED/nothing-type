@@ -12,7 +12,7 @@ Enabling Nothing Type makes it available to Android. Tap **Select keyboard** in 
 
 ### How do I change the typing language?
 
-Open **Settings → Keyboard languages** and enable the layouts you use. Hold **Space** to pick a layout, or choose **Globe to the left of Space** in the language switch settings. Set the app's interface language separately under **Settings → App language**.
+Open **Settings → Keyboard languages** and enable the layouts you use. Hold **Space** and swipe left or right to move to the previous or next layout. The language switch settings also offer a globe key. Set the app's interface language separately under **Settings → App language**.
 
 ### How do I install or replace Ndot?
 

@@ -20,6 +20,7 @@ import dev.nothingtype.keyboard.Language
 import dev.nothingtype.R
 import dev.nothingtype.BuildConfig
 import dev.nothingtype.settings.GlyphBrightness
+import dev.nothingtype.settings.GlyphDevice
 import dev.nothingtype.settings.GlyphEffect
 import dev.nothingtype.settings.GlyphMode
 import dev.nothingtype.settings.KeyboardAccent
@@ -79,7 +80,7 @@ class MainActivity : Activity() {
         AppLocales.migrateLegacyChoice(this)
         offerAppLanguage = intent.action == Intent.ACTION_MAIN && AppLocales.shouldOfferOnLaunch(this)
         val savedTab = savedInstanceState?.getString("selected_tab")
-        tab = Tab.entries.firstOrNull { it.name == savedTab && (it != Tab.GLYPH || GlyphSync.isAvailable) } ?: when {
+        tab = Tab.entries.firstOrNull { it.name == savedTab } ?: when {
             savedInstanceState?.getInt("tab") == 1 -> Tab.STYLE
             intent.action == ACTION_OPEN_SETTINGS -> Tab.SETTINGS
             else -> Tab.SETUP
@@ -252,7 +253,7 @@ class MainActivity : Activity() {
 
     private fun updateDock() {
         dock.removeAllViews()
-        val tabs = Tab.entries.filter { it != Tab.GLYPH || GlyphSync.isAvailable }
+        val tabs = Tab.entries
         val compactWidth = 48
         val selectedWidth = (resources.configuration.screenWidthDp - 34 - compactWidth * (tabs.size - 1))
             .coerceIn(compactWidth, 166)
@@ -335,6 +336,15 @@ class MainActivity : Activity() {
     }
 
     private fun buildGlyphSyncCard() {
+        if (GlyphSync.isAvailable) buildGlyphHardwareControls() else {
+            val preview = GlyphMatrixPreview(this, prefs.glyphPreviewDevice)
+            buildGlyphDevicePicker(preview)
+            buildGlyphBrightnessSlider()
+            buildGlyphAnimations(preview)
+        }
+    }
+
+    private fun buildGlyphHardwareControls() {
         val group = card()
         toggle(getString(R.string.glyph_sync), prefs.glyphSync, group) { enabled ->
             prefs.glyphSync = enabled
@@ -355,19 +365,20 @@ class MainActivity : Activity() {
             privateImeOptions = GlyphSync.PREVIEW_EDITOR
         }
         glyphTestEditor = editor
-        val symbolPreview = GlyphMatrixPreview(this)
+        val symbolPreview = GlyphMatrixPreview(this, prefs.glyphPreviewDevice)
         group.addView(glyphPreviewRow(editor, symbolPreview))
         group.gap(8)
         group.addView(label(getString(R.string.glyph_sync_help), 12f, muted))
+
+        val animationPreview = GlyphMatrixPreview(this, prefs.glyphPreviewDevice)
+        buildGlyphDevicePicker(symbolPreview, animationPreview)
 
         val modeCard = card()
         cardTitle(modeCard, R.string.glyph_mode)
         val modes = choiceRow()
         modeCard.addView(modes)
         val modeHelp = label("", 12f, muted).also(modeCard::addView)
-        slider(getString(R.string.glyph_brightness), GlyphBrightness.range.first, GlyphBrightness.range.last,
-            prefs.glyphBrightness, "%") { prefs.glyphBrightness = it }
-        val animationPreview = GlyphMatrixPreview(this)
+        buildGlyphBrightnessSlider()
         val animations = buildGlyphAnimations(animationPreview)
         fun updateInlinePreview() {
             val show = prefs.glyphMode == GlyphMode.SYMBOLS || editor.hasFocus()
@@ -395,6 +406,35 @@ class MainActivity : Activity() {
         updateMode()
     }
 
+    private fun buildGlyphBrightnessSlider() {
+        slider(getString(R.string.glyph_brightness), GlyphBrightness.range.first, GlyphBrightness.range.last,
+            prefs.glyphBrightness, "%") { prefs.glyphBrightness = it }
+    }
+
+    private fun buildGlyphDevicePicker(vararg previews: GlyphMatrixPreview) {
+        val deviceCard = card()
+        cardTitle(deviceCard, R.string.glyph_preview_device)
+        val devices = choiceRow()
+        deviceCard.addView(devices)
+        val previewOptions = listOf(null) + GlyphDevice.entries
+        previewOptions.forEachIndexed { index, device ->
+            devices.addView(action(device?.title ?: getString(R.string.glyph_device_auto), controlSurface, ink, 20).apply {
+                minHeight = dp(48)
+                setPadding(dp(4), dp(8), dp(4), dp(8))
+                setOnClickListener {
+                    prefs.glyphPreviewOverride = device
+                    val resolved = prefs.glyphPreviewDevice
+                    previews.forEach { it.setDevice(resolved) }
+                    updateChoices(devices, index)
+                }
+            }, LinearLayout.LayoutParams(0, -2, 1f))
+        }
+        updateChoices(devices, previewOptions.indexOf(prefs.glyphPreviewOverride))
+        GlyphDevice.current?.let { device ->
+            deviceCard.addView(label(getString(R.string.glyph_detected_device, device.title), 12f, muted))
+        }
+    }
+
     private fun buildGlyphAnimations(preview: GlyphMatrixPreview): LinearLayout {
         val group = card()
         group.addView(preview, LinearLayout.LayoutParams(dp(170), dp(170)).apply {
@@ -412,7 +452,7 @@ class MainActivity : Activity() {
         fun updateEffect() {
             val effect = prefs.glyphAnimation
             title.setText(effect.label)
-            introduction.setText(if (effect == GlyphEffect.PULSE) R.string.glyph_pulse_help else R.string.glyph_scanner_help)
+            introduction.setText(effect.description)
         }
         fun arrow(text: String, description: Int, step: Int) = action(text, controlSurface, ink, 24).apply {
             contentDescription = getString(description)
@@ -442,7 +482,7 @@ class MainActivity : Activity() {
         return group
     }
 
-    private fun glyphPreviewRow(editor: EditText, preview: GlyphMatrixPreview = GlyphMatrixPreview(this)) =
+    private fun glyphPreviewRow(editor: EditText, preview: GlyphMatrixPreview = GlyphMatrixPreview(this, prefs.glyphPreviewDevice)) =
         LinearLayout(this).apply {
             gravity = Gravity.CENTER
             addView(preview, LinearLayout.LayoutParams(dp(92), dp(92)))
@@ -576,7 +616,7 @@ class MainActivity : Activity() {
         button(languages, getString(R.string.keyboard_languages)) { showKeyboardLanguages() }
         cardTitle(languages, R.string.language_switch)
         val languageChoices = choiceRow().apply { orientation = LinearLayout.VERTICAL }
-        val languageLabels = listOf(R.string.language_switch_hold, R.string.language_switch_button)
+        val languageLabels = listOf(R.string.language_switch_button, R.string.language_switch_swipe)
         LanguageSwitch.entries.forEachIndexed { index, mode ->
             languageChoices.addView(action(getString(languageLabels[index]), surface, ink, 24).apply {
                 minHeight = dp(52)

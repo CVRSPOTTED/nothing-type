@@ -65,7 +65,6 @@
     <string name="language_switch">Переключение языка</string>
     <string name="more_symbols">Дополнительные символы</string>
     <string name="common_symbols">Основные символы</string>
-    <string name="language_switch_hold">Удержание пробела и выбор раскладки</string>
     <string name="language_switch_button">Глобус слева от пробела</string>
     <string name="switch_to_language">Сменить раскладку на %1$s</string>
     <string name="space_button_help">Пробел. Проведите для перемещения курсора.</string>
@@ -149,7 +148,6 @@
     <string name="imported_layout_name">Импортированная раскладка: %1$s</string>
     <string name="remove_imported_layout">Удалить раскладку</string>
     <string name="layout_import_error">Не удалось прочитать раскладку. Выберите поддерживаемый файл KLC с kbdlayout.info.</string>
-    <string name="space_language_help">Пробел, %1$s. Удерживайте для выбора языка или проведите для перемещения курсора.</string>
     <string name="save">Сохранить</string>
     <string name="tab_settings">Настройки</string>
     <string name="disable_keyboard">Выключить Nothing Type</string>
@@ -161,4 +159,17 @@
     <string name="status_choose_keyboard">Включена · выберите Nothing Type для ввода</string>
     <string name="setup_enable_hint">Включите Nothing Type в настройках Android, затем вернитесь и выберите клавиатуру.</string>
     <string name="replace_ndot">Заменить шрифт Ndot</string>
+    <string name="language_switch_swipe">Удержание и свайп по пробелу</string>
+    <string name="space_swipe_help">Пробел, %1$s. Удерживайте и смахните влево или вправо для смены раскладки. Быстрое движение перемещает курсор.</string>
+    <string name="glyph_preview_device">Устройство для предпросмотра</string>
+    <string name="glyph_device_auto">Авто</string>
+    <string name="glyph_detected_device">Обнаружено устройство · %1$s</string>
+    <string name="glyph_mode_ellipsis">Многоточие</string>
+    <string name="glyph_ellipsis_help">При наборе по очереди загораются три точки.</string>
+    <string name="glyph_mode_caret">Каретка</string>
+    <string name="glyph_caret_help">Курсор оставляет короткий след и переходит на новую строку по Enter.</string>
+    <string name="glyph_mode_rhythm">Ритм набора</string>
+    <string name="glyph_rhythm_help">Столбики растут при быстром наборе и опадают в паузах.</string>
+    <string name="glyph_mode_mosaic">Мозаика</string>
+    <string name="glyph_mosaic_help">Каждое нажатие зажигает блок, который постепенно гаснет.</string>
 </resources>

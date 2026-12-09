@@ -11,13 +11,15 @@ class InstantKey(context: Context) : Button(context) {
     var immediateRelease = false
     var onTypingTouch: ((InstantKey) -> Unit)? = null
     var moveCursor: ((Int) -> Unit)? = null
+    var onHeldSwipe: ((Int) -> Unit)? = null
+    private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
     private var activePointer = -1
     private var gestureOrigin = 0f
     private var gestureY = 0f
     private var cursorDragging = false
     private var held = false
     private val holdAction = Runnable {
-        if (isPressed && isEnabled && isShown) held = performLongClick()
+        if (isPressed && isEnabled && isShown) held = onHeldSwipe != null || performLongClick()
     }
 
     private fun clearPress() {
@@ -33,13 +35,20 @@ class InstantKey(context: Context) : Button(context) {
     }
 
     private fun movePointer(x: Float, y: Float) {
-        val slop = ViewConfiguration.get(context).scaledTouchSlop
+        if (onHeldSwipe != null && held) return
+        val slop = touchSlop
+        val dx = x - gestureOrigin
+        val dy = y - gestureY
+        if (onHeldSwipe != null && !cursorDragging && kotlin.math.abs(dy) > slop &&
+            kotlin.math.abs(dy) > kotlin.math.abs(dx)) {
+            clearPress()
+            return
+        }
         val move = moveCursor
         if (move != null && (isPressed || cursorDragging)) {
-            val dx = x - gestureOrigin
             val step = maxOf(context.dp(16), slop)
             val count = (dx / step).toInt().coerceIn(-12, 12)
-            if (count != 0 && (cursorDragging || kotlin.math.abs(dx) > kotlin.math.abs(y - gestureY))) {
+            if (count != 0 && (cursorDragging || kotlin.math.abs(dx) > kotlin.math.abs(dy))) {
                 clearPress()
                 cursorDragging = true
                 gestureOrigin = x
@@ -74,7 +83,7 @@ class InstantKey(context: Context) : Button(context) {
 
     override fun onDraw(canvas: android.graphics.Canvas) {
         toolbarIcon?.let { icon ->
-            val size = minOf(context.dp(iconSizeDp), width, height)
+            val size = minOf(context.dp(iconSizeDp), (width - paddingLeft - paddingRight).coerceAtLeast(0), height)
             val left = (width - size) / 2
             val top = (height - size) / 2
             if (isActivated) {
@@ -116,6 +125,7 @@ class InstantKey(context: Context) : Button(context) {
     }
 
     private companion object {
+        const val LANGUAGE_HOLD_MS = 240L
         val spaceMark = listOf("0101110010", "1001001001", "1001110001", "1001010001", "1001001001", "0100000010")
     }
 
@@ -147,6 +157,7 @@ class InstantKey(context: Context) : Button(context) {
                 if (instant) performClick()
                 val timeout = ViewConfiguration.getLongPressTimeout().toLong()
                 if (repeatDelete) postDelayed(repeatAction, timeout)
+                else if (onHeldSwipe != null) postDelayed(holdAction, LANGUAGE_HOLD_MS)
                 else if (isLongClickable) postDelayed(holdAction, timeout)
             }
             MotionEvent.ACTION_MOVE -> {
@@ -154,9 +165,19 @@ class InstantKey(context: Context) : Button(context) {
                 if (pointerIndex >= 0) movePointer(event.getX(pointerIndex), event.getY(pointerIndex))
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP -> if (event.getPointerId(index) == activePointer) {
+                val swipe = onHeldSwipe
+                val x = event.getX(index)
+                val y = event.getY(index)
+                val dx = x - gestureOrigin
+                val dy = y - gestureY
+                val changeLanguage = swipe != null && held && isPressed &&
+                    kotlin.math.abs(dx) >= maxOf(context.dp(24), 2 * touchSlop) &&
+                    kotlin.math.abs(dx) > kotlin.math.abs(dy) * 1.25f
+                if (swipe != null && !held && isPressed) movePointer(x, y)
                 confirmPendingTap()
                 clearPress()
                 activePointer = -1
+                if (changeLanguage) swipe?.invoke(if (dx < 0) -1 else 1)
             }
             MotionEvent.ACTION_CANCEL -> {
                 clearPress()

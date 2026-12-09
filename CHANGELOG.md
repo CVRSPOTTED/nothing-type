@@ -1,5 +1,13 @@
 # История изменений
 
+## 1.0.0
+
+- Hold Space and swipe horizontally to switch layouts. The globe remains available as a setting.
+- Added Typing dots, Caret, Typing rhythm and Mosaic alongside Pulse and Scanner. All six are available as on-screen previews.
+- The local Glyph SDK build detects Phone (3) and Phone (4a) Pro automatically.
+- Updated NP2(a)SE with Bauhaus-inspired colors and used scalable icons for the Enter arrows.
+- Reduced redundant work on the touch path and kept the toolbar height steady when suggestions appear.
+
 ## 0.8.0
 
 - Added an Italian app locale, keyboard layout, and 10,000-entry offline dictionary.

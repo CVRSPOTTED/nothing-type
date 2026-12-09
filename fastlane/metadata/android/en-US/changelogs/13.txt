@@ -1,0 +1,1 @@
+Hold Space and swipe sideways to switch layouts. Preview four new Glyph animations alongside Pulse and Scanner. Updated the NP2(a)SE palette and fixed the Enter arrow sizing. Kept the toolbar height steady as suggestions change.

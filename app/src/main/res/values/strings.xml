@@ -64,7 +64,6 @@
     <string name="language_switch">Switch languages</string>
     <string name="more_symbols">More symbols</string>
     <string name="common_symbols">Common symbols</string>
-    <string name="language_switch_hold">Hold Space and choose a layout</string>
     <string name="language_switch_button">Globe to the left of Space</string>
     <string name="switch_to_language">Switch layout to %1$s</string>
     <string name="space_button_help">Space. Slide to move the cursor.</string>
@@ -151,7 +150,6 @@
     <string name="imported_layout_name">Imported layout: %1$s</string>
     <string name="remove_imported_layout">Remove layout</string>
     <string name="layout_import_error">Could not read the layout. Choose a supported KLC file from kbdlayout.info.</string>
-    <string name="space_language_help">Space, %1$s. Hold to choose a language or slide to move the cursor.</string>
     <string name="save">Save</string>
     <string name="tab_settings">Settings</string>
     <string name="disable_keyboard">Disable Nothing Type</string>
@@ -164,4 +162,17 @@
     <string name="status_choose_keyboard">Enabled · select Nothing Type to start typing</string>
     <string name="setup_enable_hint">Turn on Nothing Type in Android settings, then come back to select it.</string>
     <string name="replace_ndot">Replace Ndot font</string>
+    <string name="language_switch_swipe">Hold Space and swipe sideways to switch layouts</string>
+    <string name="space_swipe_help">Space, %1$s. Hold and swipe left or right to switch layouts. Slide quickly to move the cursor.</string>
+    <string name="glyph_preview_device">Device preview</string>
+    <string name="glyph_device_auto">Auto</string>
+    <string name="glyph_detected_device">Detected device · %1$s</string>
+    <string name="glyph_mode_ellipsis">Typing dots</string>
+    <string name="glyph_ellipsis_help">Three dots light up in sequence as you type.</string>
+    <string name="glyph_mode_caret">Caret</string>
+    <string name="glyph_caret_help">A cursor leaves a short trail and moves to the next line on Enter.</string>
+    <string name="glyph_mode_rhythm">Typing rhythm</string>
+    <string name="glyph_rhythm_help">Bars grow as typing speeds up and fall during a pause.</string>
+    <string name="glyph_mode_mosaic">Mosaic</string>
+    <string name="glyph_mosaic_help">Each tap lights a tile that slowly fades.</string>
 </resources>

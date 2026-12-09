@@ -9,13 +9,17 @@ internal enum class GlyphMode(val label: Int) {
     fun effect(selected: GlyphEffect) = if (this == SYMBOLS) GlyphEffect.SPARKS else selected
 }
 
-internal enum class GlyphEffect(val label: Int, val durationMs: Long) {
-    PULSE(R.string.glyph_mode_pulse, 540),
-    SCANNER(R.string.glyph_mode_scanner, 530),
+internal enum class GlyphEffect(val label: Int, val durationMs: Long, val description: Int = 0) {
+    PULSE(R.string.glyph_mode_pulse, 540, R.string.glyph_pulse_help),
+    SCANNER(R.string.glyph_mode_scanner, 530, R.string.glyph_scanner_help),
+    ELLIPSIS(R.string.glyph_mode_ellipsis, 610, R.string.glyph_ellipsis_help),
+    CARET(R.string.glyph_mode_caret, 650, R.string.glyph_caret_help),
+    RHYTHM(R.string.glyph_mode_rhythm, 650, R.string.glyph_rhythm_help),
+    MOSAIC(R.string.glyph_mode_mosaic, 800, R.string.glyph_mosaic_help),
     SPARKS(R.string.glyph_mode_sparks, 343);
 
     companion object {
-        val animations = listOf(PULSE, SCANNER)
+        val animations = entries.filter { it.description != 0 }
     }
 }
 

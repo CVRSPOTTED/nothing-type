@@ -38,8 +38,8 @@ class KeyboardPanelTest {
     }
     private fun switchTo(language: Language) = activity.getString(R.string.switch_to_language, language.title)
 
-    private fun tap(view: View, action: Int, x: Float = 1f) {
-        val event = MotionEvent.obtain(0, 0, action, x, 1f, 0)
+    private fun tap(view: View, action: Int, x: Float = 1f, y: Float = 1f) {
+        val event = MotionEvent.obtain(0, 0, action, x, y, 0)
         try { view.dispatchTouchEvent(event) } finally { event.recycle() }
     }
     private fun measurePanel(panel: KeyboardPanel): Int {
@@ -48,6 +48,21 @@ class KeyboardPanelTest {
         panel.layout(0, 0, panel.measuredWidth, panel.measuredHeight)
         return panel.height
     }
+    @Test fun enterArrowsUseDrawablesInLetterAndNumericLayouts() {
+        for (layer in listOf(Layer.LETTERS, Layer.NUMBER)) {
+            for (arrow in listOf("↵", "→")) {
+                val state = KeyboardState().apply { this.layer = layer }
+                val panel = KeyboardPanel(activity, Preferences(activity), state, {}, { commands.add(it) },
+                    enterLabel = arrow).also(activity::setContentView)
+                measurePanel(panel)
+                val enter = buttons(panel).single { it.text == arrow } as InstantKey
+                assertNotNull("Enter arrow should not use the keyboard font", enter.toolbarIcon)
+                enter.performClick()
+            }
+        }
+        assertEquals(List(4) { Command.ENTER }, commands)
+    }
+
     @Test fun toolbarAndSuggestionButtonsShareTopAndBottomEdges() {
         val panel = panel()
         repeat(2) {
@@ -115,6 +130,7 @@ class KeyboardPanelTest {
     }
 
     @Test fun pixelSpaceCommitsInBothLanguages() {
+        Preferences(activity).languageSwitch = LanguageSwitch.SPACE_SWIPE
         val panel = panel()
         for (label in listOf("space", "пробел")) {
             val space = buttons(panel).first { it.text == label } as InstantKey
@@ -125,7 +141,7 @@ class KeyboardPanelTest {
             assertEquals(".", (row.getChildAt(index + 1) as Button).text)
             space.performClick()
             if (label == "space") {
-                space.performLongClick()
+                space.performAccessibilityAction(R.id.action_choose_language, null)
                 org.robolectric.shadows.ShadowPopupMenu.getLatestPopupMenu().menu.performIdentifierAction(2, 0)
             }
         }
@@ -152,27 +168,50 @@ class KeyboardPanelTest {
         }
     }
 
-    @Test fun spaceHoldChoosesLanguageWithoutInsertingAndTapStillInserts() {
+    @Test fun holdingAndSwipingSpaceCyclesLayoutsWhileQuickDraggingMovesTheCursor() {
+        val prefs = Preferences(activity)
+        assertEquals(LanguageSwitch.SPACE_SWIPE, prefs.languageSwitch)
+        prefs.enabledLanguages = listOf(Language.EN, Language.RU, Language.FR)
         val panel = panel()
-        measurePanel(panel)
-        assertFalse(buttons(panel).any { it.contentDescription == switchTo(Language.RU) })
-        val space = buttons(panel).first { it.text == "space" }
-        tap(space, MotionEvent.ACTION_DOWN)
-        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper())
-            .idleFor(java.time.Duration.ofMillis(android.view.ViewConfiguration.getLongPressTimeout() + 100L))
-        val menu = org.robolectric.shadows.ShadowPopupMenu.getLatestPopupMenu()
-        assertNotNull(menu)
-        tap(space, MotionEvent.ACTION_UP)
+        val clock = org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper())
+        fun gesture(dx: Int = 0, dy: Int = 0, hold: Boolean = true, cancel: Boolean = false) {
+            measurePanel(panel)
+            val space = buttons(panel).filterIsInstance<InstantKey>().single { it.spaceLegend }
+            val bounds = android.graphics.Rect(0, 0, space.width, space.height)
+            panel.offsetDescendantRectToMyCoords(space, bounds)
+            val x = bounds.exactCenterX()
+            val y = bounds.exactCenterY()
+            tap(panel, MotionEvent.ACTION_DOWN, x, y)
+            if (hold) clock.idleFor(java.time.Duration.ofMillis(400))
+            if (dx != 0 || dy != 0) tap(panel, MotionEvent.ACTION_MOVE, x + dx, y + dy)
+            tap(panel, if (cancel) MotionEvent.ACTION_CANCEL else MotionEvent.ACTION_UP, x + dx, y + dy)
+        }
+        val distance = activity.dp(48)
+        val before = org.robolectric.shadows.ShadowPopupMenu.getLatestPopupMenu()
+
+        gesture(dx = distance, hold = false)
+        assertTrue(commands.isNotEmpty() && commands.all { it == Command.RIGHT })
+        commands.clear()
+        gesture(dx = distance, cancel = true)
+        gesture(dy = -distance)
+        gesture(dy = -distance, hold = false)
+        gesture()
+        assertEquals(Language.EN, prefs.language)
+        assertTrue(commands.isEmpty())
         assertTrue(typed.isEmpty())
-        menu.menu.performIdentifierAction(2, 0)
-        assertEquals(Language.RU, Preferences(activity).language)
-        assertTrue(buttons(panel).any { it.text == "й" })
-        assertEquals(listOf(Command.LANGUAGE), commands)
-        measurePanel(panel)
-        val russianSpace = buttons(panel).first { it.text == "пробел" }
-        tap(russianSpace, MotionEvent.ACTION_DOWN)
-        tap(russianSpace, MotionEvent.ACTION_UP)
-        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+
+        val enabled = prefs.enabledLanguages
+        gesture(dx = -distance)
+        assertEquals(enabled.last(), prefs.language)
+        gesture(dx = distance)
+        assertEquals(Language.EN, prefs.language)
+        gesture(dx = distance)
+        assertEquals(enabled[1], prefs.language)
+        assertEquals(List(3) { Command.LANGUAGE }, commands)
+        assertTrue(typed.isEmpty())
+        assertSame(before, org.robolectric.shadows.ShadowPopupMenu.getLatestPopupMenu())
+
+        gesture(hold = false)
         assertEquals(listOf(" "), typed)
     }
 
@@ -224,11 +263,11 @@ class KeyboardPanelTest {
         assertTrue(commands.isNotEmpty())
         assertTrue(commands.all { it == Command.RIGHT })
         assertTrue(typed.isEmpty())
-        prefs.languageSwitch = LanguageSwitch.SPACE_HOLD
+        activity.getSharedPreferences("keyboard", android.content.Context.MODE_PRIVATE).edit().putString("language_switch", "SPACE_HOLD").apply()
         panel.render()
         assertFalse(buttons(panel).any { it.contentDescription == switchTo(Language.RU) })
-        assertTrue(buttons(panel).single { it.text == "space" }.isLongClickable)
-        assertEquals(LanguageSwitch.SPACE_HOLD, Preferences(activity).languageSwitch)
+        assertFalse(buttons(panel).single { it.text == "space" }.isLongClickable)
+        assertEquals(LanguageSwitch.SPACE_SWIPE, Preferences(activity).languageSwitch)
     }
 
     @Test fun tapsInKeyGapsReachTheNearestKey() {
@@ -410,8 +449,9 @@ class KeyboardPanelTest {
             val normalKey = fill(key("q"))
             assertEquals(palette.accent, fill(key("↵")))
             assertEquals(palette.accentInk, key("↵").currentTextColor)
-            assertEquals(palette.accent, fill(key("⌫")))
-            assertEquals(palette.accentInk, key("⌫").currentTextColor)
+            assertEquals(palette.deleteAccent, fill(key("⌫")))
+            assertEquals(palette.deleteAccentInk, key("⌫").currentTextColor)
+            palette.shiftAccent?.let { assertEquals(it, fill(key("?123"))) }
             val themeShift = key("↑")
             themeShift.performClick()
             assertEquals(palette.shiftAccent ?: palette.functionKey, fill(themeShift))

@@ -64,7 +64,6 @@
     <string name="language_switch">Cambio di lingua</string>
     <string name="more_symbols">Altri simboli</string>
     <string name="common_symbols">Simboli comuni</string>
-    <string name="language_switch_hold">Tieni premuta la barra spaziatrice e scegli un layout</string>
     <string name="language_switch_button">Globo a sinistra della barra spaziatrice</string>
     <string name="switch_to_language">Passa al layout %1$s</string>
     <string name="space_button_help">Spazio. Scorri per spostare il cursore.</string>
@@ -149,7 +148,6 @@
     <string name="imported_layout_name">Layout importato: %1$s</string>
     <string name="remove_imported_layout">Rimuovi il layout</string>
     <string name="layout_import_error">Impossibile leggere il layout. Scegli un file KLC compatibile da kbdlayout.info.</string>
-    <string name="space_language_help">Spazio, %1$s. Tieni premuto per scegliere una lingua o scorri per spostare il cursore.</string>
     <string name="save">Salva</string>
     <string name="tab_settings">Impostazioni</string>
     <string name="disable_keyboard">Disattiva Nothing Type</string>
@@ -161,4 +159,17 @@
     <string name="status_choose_keyboard">Attiva · seleziona Nothing Type per iniziare a digitare</string>
     <string name="setup_enable_hint">Attiva Nothing Type nelle impostazioni di Android, quindi torna qui per selezionarla.</string>
     <string name="replace_ndot">Sostituisci il carattere Ndot</string>
+    <string name="language_switch_swipe">Tieni premuto Spazio e scorri di lato</string>
+    <string name="space_swipe_help">Spazio, %1$s. Tieni premuto e scorri di lato per cambiare layout. Scorri rapidamente per spostare il cursore.</string>
+    <string name="glyph_preview_device">Anteprima del dispositivo</string>
+    <string name="glyph_device_auto">Auto</string>
+    <string name="glyph_detected_device">Dispositivo rilevato · %1$s</string>
+    <string name="glyph_mode_ellipsis">Puntini di digitazione</string>
+    <string name="glyph_ellipsis_help">Tre punti si accendono a turno mentre scrivi.</string>
+    <string name="glyph_mode_caret">Cursore</string>
+    <string name="glyph_caret_help">Il cursore lascia una scia e va a capo con Invio.</string>
+    <string name="glyph_mode_rhythm">Ritmo di digitazione</string>
+    <string name="glyph_rhythm_help">Le barre salgono quando scrivi più velocemente e scendono durante le pause.</string>
+    <string name="glyph_mode_mosaic">Mosaico</string>
+    <string name="glyph_mosaic_help">Ogni tocco illumina un tassello che si spegne lentamente.</string>
 </resources>

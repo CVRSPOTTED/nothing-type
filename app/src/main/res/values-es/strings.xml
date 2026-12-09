@@ -64,7 +64,6 @@
     <string name="language_switch">Cambiar de idioma</string>
     <string name="more_symbols">Más símbolos</string>
     <string name="common_symbols">Símbolos comunes</string>
-    <string name="language_switch_hold">Mantener Espacio y elegir distribución</string>
     <string name="language_switch_button">Globo a la izquierda de Espacio</string>
     <string name="switch_to_language">Cambiar a %1$s</string>
     <string name="space_button_help">Espacio. Desliza para mover el cursor.</string>
@@ -149,7 +148,6 @@
     <string name="imported_layout_name">Distribución importada: %1$s</string>
     <string name="remove_imported_layout">Eliminar distribución</string>
     <string name="layout_import_error">No se pudo leer la distribución. Elige un archivo KLC compatible de kbdlayout.info.</string>
-    <string name="space_language_help">Espacio, %1$s. Mantén pulsado para elegir idioma o desliza para mover el cursor.</string>
     <string name="save">Guardar</string>
     <string name="tab_settings">Ajustes</string>
     <string name="disable_keyboard">Desactivar Nothing Type</string>
@@ -161,4 +159,17 @@
     <string name="status_choose_keyboard">Activado · selecciona Nothing Type para escribir</string>
     <string name="setup_enable_hint">Activa Nothing Type en los ajustes de Android y vuelve para seleccionarlo.</string>
     <string name="replace_ndot">Reemplazar la fuente Ndot</string>
+    <string name="language_switch_swipe">Mantén Espacio y desliza hacia un lado</string>
+    <string name="space_swipe_help">Espacio, %1$s. Mantén pulsado y desliza hacia un lado para cambiar de distribución. Desliza rápido para mover el cursor.</string>
+    <string name="glyph_preview_device">Vista previa del dispositivo</string>
+    <string name="glyph_device_auto">Auto</string>
+    <string name="glyph_detected_device">Dispositivo detectado · %1$s</string>
+    <string name="glyph_mode_ellipsis">Puntos de escritura</string>
+    <string name="glyph_ellipsis_help">Tres puntos se iluminan por turnos al escribir.</string>
+    <string name="glyph_mode_caret">Cursor</string>
+    <string name="glyph_caret_help">El cursor deja un rastro y cambia de línea al pulsar Intro.</string>
+    <string name="glyph_mode_rhythm">Ritmo de escritura</string>
+    <string name="glyph_rhythm_help">Las barras suben al escribir más rápido y bajan durante las pausas.</string>
+    <string name="glyph_mode_mosaic">Mosaico</string>
+    <string name="glyph_mosaic_help">Cada pulsación ilumina una pieza que se desvanece.</string>
 </resources>

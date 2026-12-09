@@ -64,7 +64,6 @@
     <string name="language_switch">भाषा बदलें</string>
     <string name="more_symbols">और चिह्न</string>
     <string name="common_symbols">सामान्य चिह्न</string>
-    <string name="language_switch_hold">स्पेस दबाकर लेआउट चुनें</string>
     <string name="language_switch_button">स्पेस के बाईं ओर ग्लोब आइकन</string>
     <string name="switch_to_language">%1$s लेआउट पर जाएँ</string>
     <string name="space_button_help">स्पेस। कर्सर हिलाने के लिए उँगली खिसकाएँ।</string>
@@ -149,7 +148,6 @@
     <string name="imported_layout_name">इंपोर्ट किया गया लेआउट: %1$s</string>
     <string name="remove_imported_layout">लेआउट हटाएँ</string>
     <string name="layout_import_error">लेआउट नहीं पढ़ा जा सका। kbdlayout.info से समर्थित KLC फ़ाइल चुनें।</string>
-    <string name="space_language_help">स्पेस, %1$s। भाषा चुनने के लिए दबाकर रखें या कर्सर हिलाने के लिए उँगली खिसकाएँ।</string>
     <string name="save">सेव करें</string>
     <string name="tab_settings">सेटिंग</string>
     <string name="disable_keyboard">Nothing Type बंद करें</string>
@@ -161,4 +159,17 @@
     <string name="status_choose_keyboard">चालू है · टाइप करने के लिए Nothing Type चुनें</string>
     <string name="setup_enable_hint">Android की सेटिंग में Nothing Type चालू करें, फिर वापस आकर उसे चुनें।</string>
     <string name="replace_ndot">Ndot फ़ॉन्ट बदलें</string>
+    <string name="language_switch_swipe">स्पेस दबाकर रखें और बाएँ या दाएँ स्वाइप करें</string>
+    <string name="space_swipe_help">स्पेस, %1$s। लेआउट बदलने के लिए दबाकर रखें और बाएँ या दाएँ स्वाइप करें। कर्सर ले जाने के लिए जल्दी स्वाइप करें।</string>
+    <string name="glyph_preview_device">डिवाइस का पूर्वावलोकन</string>
+    <string name="glyph_device_auto">अपने आप</string>
+    <string name="glyph_detected_device">पहचाना गया डिवाइस · %1$s</string>
+    <string name="glyph_mode_ellipsis">टाइपिंग बिंदु</string>
+    <string name="glyph_ellipsis_help">टाइप करते समय तीन बिंदु बारी-बारी से चमकते हैं।</string>
+    <string name="glyph_mode_caret">कर्सर</string>
+    <string name="glyph_caret_help">कर्सर एक निशान छोड़ता है और Enter दबाने पर अगली पंक्ति में जाता है।</string>
+    <string name="glyph_mode_rhythm">टाइपिंग की लय</string>
+    <string name="glyph_rhythm_help">तेज़ टाइपिंग पर पट्टियाँ ऊपर जाती हैं और रुकने पर नीचे आती हैं।</string>
+    <string name="glyph_mode_mosaic">मोज़ेक</string>
+    <string name="glyph_mosaic_help">हर टैप एक चौकोर टाइल को रोशन करता है जो धीरे-धीरे बुझती है।</string>
 </resources>

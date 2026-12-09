@@ -64,7 +64,6 @@
     <string name="language_switch">Changer de langue</string>
     <string name="more_symbols">Plus de symboles</string>
     <string name="common_symbols">Symboles courants</string>
-    <string name="language_switch_hold">Maintenir Espace pour choisir</string>
     <string name="language_switch_button">Globe à gauche d’Espace</string>
     <string name="switch_to_language">Passer à %1$s</string>
     <string name="space_button_help">Espace. Glissez pour déplacer le curseur.</string>
@@ -149,7 +148,6 @@
     <string name="imported_layout_name">Disposition importée : %1$s</string>
     <string name="remove_imported_layout">Supprimer la disposition</string>
     <string name="layout_import_error">Impossible de lire la disposition. Choisissez un fichier KLC compatible sur kbdlayout.info.</string>
-    <string name="space_language_help">Espace, %1$s. Maintenez pour choisir une langue ou glissez pour déplacer le curseur.</string>
     <string name="save">Enregistrer</string>
     <string name="tab_settings">Réglages</string>
     <string name="disable_keyboard">Désactiver Nothing Type</string>
@@ -161,4 +159,17 @@
     <string name="status_choose_keyboard">Activé · sélectionnez Nothing Type pour écrire</string>
     <string name="setup_enable_hint">Activez Nothing Type dans les paramètres Android, puis revenez pour le sélectionner.</string>
     <string name="replace_ndot">Remplacer la police Ndot</string>
+    <string name="language_switch_swipe">Maintenir Espace et balayer sur le côté</string>
+    <string name="space_swipe_help">Espace, %1$s. Maintenez puis balayez sur le côté pour changer de disposition. Un balayage rapide déplace le curseur.</string>
+    <string name="glyph_preview_device">Aperçu de l\'appareil</string>
+    <string name="glyph_device_auto">Auto</string>
+    <string name="glyph_detected_device">Appareil détecté · %1$s</string>
+    <string name="glyph_mode_ellipsis">Points de saisie</string>
+    <string name="glyph_ellipsis_help">Trois points s\'allument à tour de rôle pendant la saisie.</string>
+    <string name="glyph_mode_caret">Curseur</string>
+    <string name="glyph_caret_help">Le curseur laisse une trace et change de ligne avec Entrée.</string>
+    <string name="glyph_mode_rhythm">Rythme de frappe</string>
+    <string name="glyph_rhythm_help">Les barres montent en tapant vite et descendent pendant les pauses.</string>
+    <string name="glyph_mode_mosaic">Mosaïque</string>
+    <string name="glyph_mosaic_help">Chaque frappe allume une case qui disparaît progressivement.</string>
 </resources>

@@ -64,7 +64,6 @@
     <string name="language_switch">Dil değiştirme</string>
     <string name="more_symbols">Diğer semboller</string>
     <string name="common_symbols">Yaygın semboller</string>
-    <string name="language_switch_hold">Boşluğu basılı tutup düzen seç</string>
     <string name="language_switch_button">Boşluk tuşunun solundaki dünya simgesi</string>
     <string name="switch_to_language">%1$s düzenine geç</string>
     <string name="space_button_help">Boşluk. İmleci taşımak için kaydırın.</string>
@@ -149,7 +148,6 @@
     <string name="imported_layout_name">İçe aktarılan düzen: %1$s</string>
     <string name="remove_imported_layout">Düzeni kaldır</string>
     <string name="layout_import_error">Düzen okunamadı. kbdlayout.info sitesinden desteklenen bir KLC dosyası seçin.</string>
-    <string name="space_language_help">Boşluk, %1$s. Dil seçmek için basılı tutun, imleci taşımak için kaydırın.</string>
     <string name="save">Kaydet</string>
     <string name="tab_settings">Ayarlar</string>
     <string name="disable_keyboard">Nothing Type’ı kapat</string>
@@ -161,4 +159,17 @@
     <string name="status_choose_keyboard">Etkin · yazmak için Nothing Type klavyesini seçin</string>
     <string name="setup_enable_hint">Android ayarlarında Nothing Type klavyesini etkinleştirin ve seçmek için geri dönün.</string>
     <string name="replace_ndot">Ndot yazı tipini değiştir</string>
+    <string name="language_switch_swipe">Boşluğu basılı tutup yana kaydır</string>
+    <string name="space_swipe_help">Boşluk, %1$s. Düzen değiştirmek için basılı tutup yana kaydır. İmleci hareket ettirmek için hızlıca kaydır.</string>
+    <string name="glyph_preview_device">Cihaz önizlemesi</string>
+    <string name="glyph_device_auto">Otomatik</string>
+    <string name="glyph_detected_device">Algılanan cihaz · %1$s</string>
+    <string name="glyph_mode_ellipsis">Yazma noktaları</string>
+    <string name="glyph_ellipsis_help">Yazarken üç nokta sırayla yanar.</string>
+    <string name="glyph_mode_caret">İmleç</string>
+    <string name="glyph_caret_help">İmleç bir iz bırakır ve Enter ile alt satıra geçer.</string>
+    <string name="glyph_mode_rhythm">Yazma ritmi</string>
+    <string name="glyph_rhythm_help">Hızlı yazarken çubuklar yükselir, durunca alçalır.</string>
+    <string name="glyph_mode_mosaic">Mozaik</string>
+    <string name="glyph_mosaic_help">Her dokunuş yavaşça sönen bir kareyi yakar.</string>
 </resources>

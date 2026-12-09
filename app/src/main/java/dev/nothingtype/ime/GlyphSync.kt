@@ -3,6 +3,7 @@ package dev.nothingtype.ime
 import android.graphics.Bitmap
 import android.os.Build
 import dev.nothingtype.BuildConfig
+import dev.nothingtype.settings.GlyphDevice
 
 internal interface GlyphSync {
     fun start()
@@ -12,11 +13,8 @@ internal interface GlyphSync {
 
     companion object {
         const val PREVIEW_EDITOR = "dev.nothingtype.glyph_preview"
-        const val MATRIX_SIZE = 25
-
         val isAvailable: Boolean
-            get() = BuildConfig.GLYPH_SYNC && Build.VERSION.SDK_INT >= 33 &&
-                Build.MANUFACTURER.equals("Nothing", ignoreCase = true) && Build.MODEL == "A024"
+            get() = BuildConfig.GLYPH_SYNC && Build.VERSION.SDK_INT >= 33 && GlyphDevice.current != null
     }
 }
 

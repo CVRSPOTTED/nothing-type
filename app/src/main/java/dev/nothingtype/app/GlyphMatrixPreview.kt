@@ -9,21 +9,28 @@ import android.os.SystemClock
 import android.view.View
 import dev.nothingtype.ime.GlyphEffects
 import dev.nothingtype.ime.GlyphPreviewFrames
-import dev.nothingtype.ime.GlyphSync.Companion.MATRIX_SIZE
+import dev.nothingtype.settings.GlyphDevice
 import dev.nothingtype.settings.GlyphBrightness
 import dev.nothingtype.settings.GlyphEffect
 import dev.nothingtype.settings.GlyphMode
 
-internal class GlyphMatrixPreview(context: Context) : View(context) {
+internal class GlyphMatrixPreview(context: Context, device: GlyphDevice = GlyphDevice.PHONE_3) : View(context) {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val pixels = IntArray(MATRIX_SIZE * MATRIX_SIZE)
+    private var device = device
+    private val matrixSize get() = device.matrixSize
+    private var pixels = IntArray(matrixSize * matrixSize)
     private var demo: Demo? = null
-    private val demoEffects by lazy { GlyphEffects() }
+    private var demoEffects = GlyphEffects(device)
     private val demoFrame = Runnable { drawDemo() }
     private val observer: (Bitmap?) -> Unit = { bitmap ->
         if (bitmap != null) {
             stopDemo()
-            bitmap.getPixels(pixels, 0, MATRIX_SIZE, 0, 0, MATRIX_SIZE, MATRIX_SIZE)
+            if (bitmap.width == matrixSize && bitmap.height == matrixSize) {
+                bitmap.getPixels(pixels, 0, matrixSize, 0, 0, matrixSize, matrixSize)
+            } else {
+                val scaled = Bitmap.createScaledBitmap(bitmap, matrixSize, matrixSize, false)
+                scaled.getPixels(pixels, 0, matrixSize, 0, 0, matrixSize, matrixSize)
+            }
         } else if (demo == null) pixels.fill(Color.TRANSPARENT)
         invalidate()
     }
@@ -32,6 +39,15 @@ internal class GlyphMatrixPreview(context: Context) : View(context) {
         val effect: GlyphEffect, val brightness: GlyphBrightness, val count: Int, val startedAt: Long,
         var tapsPlayed: Int = 0
     )
+
+    fun setDevice(value: GlyphDevice) {
+        if (device == value) return
+        stopDemo()
+        device = value
+        pixels = IntArray(matrixSize * matrixSize)
+        demoEffects = GlyphEffects(value)
+        invalidate()
+    }
 
     fun playDemo(effect: GlyphEffect, percent: Int, count: Int) {
         stopDemo()
@@ -52,7 +68,8 @@ internal class GlyphMatrixPreview(context: Context) : View(context) {
         val current = demo ?: return
         val now = SystemClock.uptimeMillis()
         while (current.tapsPlayed < current.count && now >= current.startedAt + current.tapsPlayed * 125L) {
-            demoEffects.tap(current.startedAt + current.tapsPlayed * 125L)
+            demoEffects.tap(current.startedAt + current.tapsPlayed * 125L,
+                newLine = current.effect == GlyphEffect.CARET && current.tapsPlayed == 3)
             current.tapsPlayed++
         }
         val levels = demoEffects.levels(current.effect, now)
@@ -88,18 +105,18 @@ internal class GlyphMatrixPreview(context: Context) : View(context) {
         val size = minOf(width, height).toFloat()
         val centerX = width / 2f
         val centerY = height / 2f
-        val step = size / (MATRIX_SIZE + 3)
-        val center = (MATRIX_SIZE - 1) / 2f
+        val step = size / (matrixSize + 3)
+        val center = (matrixSize - 1) / 2f
         val halfDot = step * 0.36f
         paint.color = 0xFF0C0C0C.toInt()
         canvas.drawCircle(centerX, centerY, size / 2f, paint)
 
-        for (y in 0 until MATRIX_SIZE) {
+        for (y in 0 until matrixSize) {
             val dy = y - center
-            for (x in 0 until MATRIX_SIZE) {
+            for (x in 0 until matrixSize) {
                 val dx = x - center
-                if (dx * dx + dy * dy > 153f) continue
-                val glow = Color.alpha(pixels[y * MATRIX_SIZE + x])
+                if (!device.hasPixel(x, y)) continue
+                val glow = Color.alpha(pixels[y * matrixSize + x])
                 val shade = 40 + glow * 204 / 255
                 paint.color = Color.rgb(shade, shade, shade)
                 val left = centerX + dx * step - halfDot

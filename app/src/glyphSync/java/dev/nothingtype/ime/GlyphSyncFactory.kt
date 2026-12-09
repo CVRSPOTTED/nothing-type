@@ -19,7 +19,7 @@ import com.nothing.ketchum.Glyph
 import com.nothing.ketchum.GlyphMatrixFrame
 import com.nothing.ketchum.GlyphMatrixManager
 import com.nothing.ketchum.GlyphMatrixObject
-import dev.nothingtype.ime.GlyphSync.Companion.MATRIX_SIZE
+import dev.nothingtype.settings.GlyphDevice
 import dev.nothingtype.settings.GlyphBrightness
 import dev.nothingtype.settings.GlyphEffect
 import dev.nothingtype.settings.GlyphMode
@@ -27,13 +27,20 @@ import dev.nothingtype.settings.Preferences
 import java.util.Locale
 import java.util.concurrent.atomic.AtomicReference
 
-internal fun createGlyphSync(context: Context): GlyphSync = MatrixGlyphSync(context.applicationContext)
+internal fun createGlyphSync(context: Context): GlyphSync =
+    MatrixGlyphSync(context.applicationContext, checkNotNull(GlyphDevice.current))
 
 @TargetApi(33)
-private class MatrixGlyphSync(private val context: Context) : GlyphSync {
+private class MatrixGlyphSync(private val context: Context, private val device: GlyphDevice) : GlyphSync {
+    private val matrixSize = device.matrixSize
+    private val sdkDevice = when (device) {
+        GlyphDevice.PHONE_3 -> Glyph.DEVICE_23112
+        GlyphDevice.PHONE_4A_PRO -> Glyph.DEVICE_25111p
+    }
+
     private data class Tap(
         val text: String?, val session: Int, val preview: Boolean, val expiresAt: Long,
-        val mode: GlyphMode, val effect: GlyphEffect
+        val mode: GlyphMode, val effect: GlyphEffect, val newLine: Boolean
     )
 
     private data class Display(
@@ -59,7 +66,7 @@ private class MatrixGlyphSync(private val context: Context) : GlyphSync {
     private var frameVisible = false
     private var previewVisible = false
     private var display: Display? = null
-    private val effects = GlyphEffects()
+    private val effects = GlyphEffects(device)
     private val expireFrame = Runnable { closeFrame() }
     private val drawFrame = Runnable { drawPendingLetter() }
     private val retryConnect = Runnable { drawPendingLetter() }
@@ -83,7 +90,7 @@ private class MatrixGlyphSync(private val context: Context) : GlyphSync {
         if (mode == GlyphMode.SYMBOLS && (text.length > 12 || !Character.isLetterOrDigit(text.codePointAt(0)))) return
         val character = text.takeIf { mode == GlyphMode.SYMBOLS }
         pending.set(Tap(character, session, preview, SystemClock.uptimeMillis() + PENDING_LIFETIME_MS,
-            mode, mode.effect(prefs.glyphAnimation)))
+            mode, mode.effect(prefs.glyphAnimation), text == "\n"))
         scheduleFrame()
     }
 
@@ -120,7 +127,8 @@ private class MatrixGlyphSync(private val context: Context) : GlyphSync {
                 override fun onServiceConnected(componentName: ComponentName) {
                     worker.post {
                         if (disposed || attempt != connectionAttempt) return@post
-                        if (!callSdk { sdk.register(Glyph.DEVICE_23112) }) {
+                        var registered = false
+                        if (!callSdk { registered = sdk.register(sdkDevice) } || !registered) {
                             reconnect()
                             return@post
                         }
@@ -222,11 +230,11 @@ private class MatrixGlyphSync(private val context: Context) : GlyphSync {
     private fun startDisplay(tap: Tap, now: Long) {
         val previous = display
         if (previous?.effect != tap.effect || previous.mode != tap.mode || previous.session != tap.session) effects.clear()
-        effects.tap(now)
+        effects.tap(now, tap.newLine)
         val bitmap = tap.text?.let(::renderLetter)
         val pixels = bitmap?.let {
-            IntArray(MATRIX_SIZE * MATRIX_SIZE).apply {
-                bitmap.getPixels(this, 0, MATRIX_SIZE, 0, 0, MATRIX_SIZE, MATRIX_SIZE)
+            IntArray(matrixSize * matrixSize).apply {
+                bitmap.getPixels(this, 0, matrixSize, 0, 0, matrixSize, matrixSize)
             }
         }
         val current = Display(tap.session, tap.preview, tap.mode, tap.effect, now, bitmap, pixels)
@@ -252,7 +260,7 @@ private class MatrixGlyphSync(private val context: Context) : GlyphSync {
     }
 
     private fun previewBitmap(symbolPixels: IntArray?, levels: ByteArray?, brightness: GlyphBrightness): Bitmap {
-        val pixels = IntArray(MATRIX_SIZE * MATRIX_SIZE)
+        val pixels = IntArray(matrixSize * matrixSize)
         for (index in pixels.indices) {
             val letterAlpha = if (symbolPixels != null) Color.alpha(symbolPixels[index]) else 0
             val alpha = if (letterAlpha >= INK_THRESHOLD) letterAlpha * brightness.peak / 255
@@ -263,23 +271,23 @@ private class MatrixGlyphSync(private val context: Context) : GlyphSync {
     }
 
     private fun pixelBitmap(pixels: IntArray) =
-        Bitmap.createBitmap(pixels, MATRIX_SIZE, MATRIX_SIZE, Bitmap.Config.ARGB_8888)
+        Bitmap.createBitmap(pixels, matrixSize, matrixSize, Bitmap.Config.ARGB_8888)
 
     private fun layer(bitmap: Bitmap, brightness: Int) =
         GlyphMatrixObject.Builder().setImageSource(bitmap).setBrightness(brightness).build()
 
     private fun renderLetter(text: String): Bitmap {
-        val bitmap = Bitmap.createBitmap(MATRIX_SIZE, MATRIX_SIZE, Bitmap.Config.ARGB_8888)
+        val bitmap = Bitmap.createBitmap(matrixSize, matrixSize, Bitmap.Config.ARGB_8888)
         val bounds = Rect()
-        paint.textSize = LETTER_SIZE
+        paint.textSize = matrixSize * 0.68f
         paint.getTextBounds(text, 0, text.length, bounds)
-        val available = MATRIX_SIZE - 4f
+        val available = matrixSize * 0.84f
         if (bounds.width() > available || bounds.height() > available) {
             paint.textSize *= available / maxOf(bounds.width(), bounds.height())
             paint.getTextBounds(text, 0, text.length, bounds)
         }
-        Canvas(bitmap).drawText(text, MATRIX_SIZE / 2f - bounds.exactCenterX(),
-            MATRIX_SIZE / 2f - bounds.exactCenterY(), paint)
+        Canvas(bitmap).drawText(text, matrixSize / 2f - bounds.exactCenterX(),
+            matrixSize / 2f - bounds.exactCenterY(), paint)
         return bitmap
     }
 
@@ -309,7 +317,6 @@ private class MatrixGlyphSync(private val context: Context) : GlyphSync {
 
     companion object {
         private const val TAG = "NothingTypeGlyph"
-        private const val LETTER_SIZE = 17f
         private const val INK_THRESHOLD = 95
         private const val FRAME_INTERVAL_MS = 50L
         private const val SYMBOL_LIFETIME_MS = 650L

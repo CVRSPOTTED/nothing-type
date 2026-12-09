@@ -20,16 +20,15 @@ internal class KeyboardTouchRouter(
 
     fun dispatch(event: MotionEvent): Boolean? {
         val action = event.actionMasked
-        if (action == MotionEvent.ACTION_DOWN) {
+        val firstKey = if (action == MotionEvent.ACTION_DOWN) {
             cancel()
-            if (hitTest(event.x, event.y) == null) return null
-            routing = true
-        }
+            (hitTest(event.x, event.y) ?: return null).also { routing = true }
+        } else null
         if (!routing) return null
         when (action) {
             MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> {
                 val index = event.actionIndex
-                val key = hitTest(event.getX(index), event.getY(index))
+                val key = firstKey ?: hitTest(event.getX(index), event.getY(index))
                 if (key != null) {
                     beforeDown()
                     val target = Target(key, event.eventTime)
@@ -55,6 +54,13 @@ internal class KeyboardTouchRouter(
     private fun send(event: MotionEvent, index: Int, action: Int, target: Target) {
         bounds.setEmpty()
         root.offsetDescendantRectToMyCoords(target.key, bounds)
+        if (event.pointerCount == 1 && event.action == action && event.downTime == target.downTime) {
+            val left = bounds.left.toFloat()
+            val top = bounds.top.toFloat()
+            event.offsetLocation(-left, -top)
+            try { target.key.dispatchTouchEvent(event) } finally { event.offsetLocation(left, top) }
+            return
+        }
         val coords = coordinates[0]
         event.getPointerProperties(index, properties[0])
         event.getPointerCoords(index, coords)

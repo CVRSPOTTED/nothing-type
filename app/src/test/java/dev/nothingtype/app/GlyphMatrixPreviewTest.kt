@@ -6,7 +6,8 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.widget.FrameLayout
 import dev.nothingtype.ime.GlyphPreviewFrames
-import dev.nothingtype.ime.GlyphSync.Companion.MATRIX_SIZE
+import dev.nothingtype.settings.GlyphDevice
+import dev.nothingtype.settings.Preferences
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -20,15 +21,33 @@ import org.robolectric.annotation.GraphicsMode
 @Config(sdk = [32])
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class GlyphMatrixPreviewTest {
+    @Test fun manualPreviewCanReturnToTheDetectedModel() {
+        org.robolectric.shadows.ShadowBuild.setManufacturer("Nothing")
+        org.robolectric.shadows.ShadowBuild.setModel("A069P")
+        val context = org.robolectric.RuntimeEnvironment.getApplication()
+        val prefs = Preferences(context)
+        assertEquals(null, prefs.glyphPreviewOverride)
+        assertEquals(GlyphDevice.PHONE_4A_PRO, prefs.glyphPreviewDevice)
+
+        prefs.glyphPreviewOverride = GlyphDevice.PHONE_3
+        assertEquals(GlyphDevice.PHONE_3, Preferences(context).glyphPreviewDevice)
+        assertEquals(GlyphDevice.PHONE_4A_PRO, GlyphDevice.current)
+        prefs.glyphPreviewOverride = null
+        assertEquals(GlyphDevice.PHONE_4A_PRO, Preferences(context).glyphPreviewDevice)
+    }
+
+
     @Test fun previewLightsTheFramePixelsAndClearsThemWhenTheFrameCloses() {
         val controller = Robolectric.buildActivity(Activity::class.java).setup()
         val activity = controller.get()
-        val preview = GlyphMatrixPreview(activity)
+        val device = GlyphDevice.PHONE_4A_PRO
+        val preview = GlyphMatrixPreview(activity, device)
+        val size = device.matrixSize
         val container = FrameLayout(activity).apply { addView(preview) }
         activity.setContentView(container)
         preview.layout(0, 0, 112, 112)
-        val frame = Bitmap.createBitmap(MATRIX_SIZE, MATRIX_SIZE, Bitmap.Config.ARGB_8888).apply {
-            setPixel(MATRIX_SIZE / 2, MATRIX_SIZE / 2, Color.WHITE)
+        val frame = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888).apply {
+            setPixel(size / 2, size / 2, Color.WHITE)
         }
         fun centerBrightness(): Int {
             val screenshot = Bitmap.createBitmap(112, 112, Bitmap.Config.ARGB_8888)

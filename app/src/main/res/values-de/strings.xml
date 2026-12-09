@@ -64,7 +64,6 @@
     <string name="language_switch">Sprache wechseln</string>
     <string name="more_symbols">Weitere Symbole</string>
     <string name="common_symbols">Häufige Symbole</string>
-    <string name="language_switch_hold">Leertaste halten und Layout wählen</string>
     <string name="language_switch_button">Globus links neben der Leertaste</string>
     <string name="switch_to_language">Zu %1$s wechseln</string>
     <string name="space_button_help">Leertaste. Wischen, um den Cursor zu bewegen.</string>
@@ -149,7 +148,6 @@
     <string name="imported_layout_name">Importiertes Layout: %1$s</string>
     <string name="remove_imported_layout">Layout entfernen</string>
     <string name="layout_import_error">Das Layout konnte nicht gelesen werden. Wähle eine unterstützte KLC-Datei von kbdlayout.info.</string>
-    <string name="space_language_help">Leertaste, %1$s. Halten für die Sprachauswahl oder wischen, um den Cursor zu bewegen.</string>
     <string name="save">Speichern</string>
     <string name="tab_settings">Einstellungen</string>
     <string name="disable_keyboard">Nothing Type deaktivieren</string>
@@ -161,4 +159,17 @@
     <string name="status_choose_keyboard">Aktiviert · Nothing Type zum Tippen auswählen</string>
     <string name="setup_enable_hint">Aktiviere Nothing Type in den Android-Einstellungen und kehre zur Auswahl zurück.</string>
     <string name="replace_ndot">Ndot-Schrift ersetzen</string>
+    <string name="language_switch_swipe">Leertaste halten und seitlich wischen</string>
+    <string name="space_swipe_help">Leertaste, %1$s. Zum Layoutwechsel halten und seitlich wischen. Schnelles Wischen bewegt den Cursor.</string>
+    <string name="glyph_preview_device">Gerätevorschau</string>
+    <string name="glyph_device_auto">Auto</string>
+    <string name="glyph_detected_device">Erkanntes Gerät · %1$s</string>
+    <string name="glyph_mode_ellipsis">Tipppunkte</string>
+    <string name="glyph_ellipsis_help">Beim Tippen leuchten drei Punkte nacheinander.</string>
+    <string name="glyph_mode_caret">Cursor</string>
+    <string name="glyph_caret_help">Der Cursor hinterlässt eine Spur und wechselt mit Enter die Zeile.</string>
+    <string name="glyph_mode_rhythm">Tipprhythmus</string>
+    <string name="glyph_rhythm_help">Die Balken wachsen beim schnellen Tippen und sinken in Pausen.</string>
+    <string name="glyph_mode_mosaic">Mosaik</string>
+    <string name="glyph_mosaic_help">Jeder Tastendruck lässt eine Kachel aufleuchten und verblassen.</string>
 </resources>

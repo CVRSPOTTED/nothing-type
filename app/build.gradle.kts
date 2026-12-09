@@ -12,8 +12,8 @@ android {
         applicationId = "dev.nothingtype.keyboard"
         minSdk = 26
         targetSdk = 36
-        versionCode = 12
-        versionName = "0.8.0"
+        versionCode = 13
+        versionName = "1.0.0"
         testApplicationId = "dev.nothingtype.testing"
         testInstrumentationRunner = "dev.nothingtype.testing.EditorSmokeInstrumentation"
     }

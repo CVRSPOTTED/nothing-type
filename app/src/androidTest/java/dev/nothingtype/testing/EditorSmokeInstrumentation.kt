@@ -84,7 +84,7 @@ class EditorSmokeInstrumentation : Instrumentation() {
                 }
             }
             if (glyphProbe) {
-                check(GlyphSync.isAvailable) { "Glyph Sync requires a Phone (3) and the local SDK build" }
+                check(GlyphSync.isAvailable) { "Glyph Sync requires a Phone (3) or Phone (4a) Pro and the local SDK build" }
                 runGlyphProbe(editorActivity, ::focus) { externalStarted = true }
                 result.putString("glyph_sync", "PASS: symbols with sparks, standalone effects, brightness settings, expiry, privacy, external and reopened editors")
                 code = Activity.RESULT_OK
@@ -98,8 +98,8 @@ class EditorSmokeInstrumentation : Instrumentation() {
             val letter = if (english) "e" else "е"
             val space = when (Preferences(targetContext).languageSwitch) {
                 LanguageSwitch.BUTTON -> targetContext.getString(R.string.space_button_help)
-                LanguageSwitch.SPACE_HOLD -> targetContext.getString(
-                    R.string.space_language_help, if (english) Language.EN.title else Language.RU.title
+                LanguageSwitch.SPACE_SWIPE -> targetContext.getString(
+                    R.string.space_swipe_help, if (english) Language.EN.title else Language.RU.title
                 )
             }
             val next = initial.lowercase()

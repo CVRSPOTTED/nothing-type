@@ -272,12 +272,17 @@ open class NothingTypeIme : InputMethodService() {
             }
         }
         updateCapsAfterTyping(text)
+        showGlyph(text)
+    }
+
+    private fun showGlyph(text: String) {
         syncGlyphPreference()?.let { sync ->
             val editor = currentInputEditorInfo
             val preview = editor?.packageName == packageName && editor.privateImeOptions == GlyphSync.PREVIEW_EDITOR
             sync.show(text, preview)
         }
     }
+
     private fun commitWord(separator: String) {
         val original = composing.toString()
         val correction = if (prefs.autocorrect && allowAutocorrect && !keepOriginal &&
@@ -406,6 +411,7 @@ open class NothingTypeIme : InputMethodService() {
             } else if (!customAction && actionId in listOf(EditorInfo.IME_ACTION_UNSPECIFIED, EditorInfo.IME_ACTION_NONE)) {
                 if (composing.isNotEmpty()) commitWord("\n") else connection?.commitText("\n", 1)
                 updateCapsAfterTyping("\n")
+                showGlyph("\n")
             } else {
                 if (composing.isNotEmpty()) commitWord("") else finishWord()
                 connection?.performEditorAction(actionId)

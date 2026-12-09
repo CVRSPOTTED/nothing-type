@@ -21,7 +21,13 @@ Builds:
     subdir: app
     gradle:
       - yes
+  - versionName: 1.0.0
+    versionCode: 13
+    commit: v1.0.0
+    subdir: app
+    gradle:
+      - yes
 AutoUpdateMode: Version
 UpdateCheckMode: Tags
-CurrentVersion: 0.7.0
-CurrentVersionCode: 11
+CurrentVersion: 1.0.0
+CurrentVersionCode: 13

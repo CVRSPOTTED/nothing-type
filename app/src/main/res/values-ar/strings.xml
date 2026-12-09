@@ -64,7 +64,6 @@
     <string name="language_switch">تبديل اللغة</string>
     <string name="more_symbols">مزيد من الرموز</string>
     <string name="common_symbols">الرموز الشائعة</string>
-    <string name="language_switch_hold">الضغط مطولًا على المسافة لاختيار تخطيط</string>
     <string name="language_switch_button">أيقونة الكرة الأرضية على يسار مفتاح المسافة</string>
     <string name="switch_to_language">التبديل إلى تخطيط %1$s</string>
     <string name="space_button_help">مسافة. مرّر إصبعك لتحريك المؤشر.</string>
@@ -149,7 +148,6 @@
     <string name="imported_layout_name">التخطيط المستورد: %1$s</string>
     <string name="remove_imported_layout">إزالة التخطيط</string>
     <string name="layout_import_error">تعذرت قراءة التخطيط. اختر ملف KLC مدعومًا من kbdlayout.info.</string>
-    <string name="space_language_help">مسافة، %1$s. اضغط مطولًا لاختيار لغة أو مرّر إصبعك لتحريك المؤشر.</string>
     <string name="save">حفظ</string>
     <string name="tab_settings">الإعدادات</string>
     <string name="disable_keyboard">تعطيل Nothing Type</string>
@@ -161,4 +159,17 @@
     <string name="status_choose_keyboard">مفعّلة · اختر Nothing Type للكتابة</string>
     <string name="setup_enable_hint">فعّل Nothing Type في إعدادات Android، ثم عُد لاختيارها.</string>
     <string name="replace_ndot">استبدال خط Ndot</string>
+    <string name="language_switch_swipe">اضغط مطولاً على المسافة واسحب جانبياً</string>
+    <string name="space_swipe_help">المسافة، %1$s. اضغط مطولاً واسحب جانبياً لتبديل التخطيط. اسحب بسرعة لتحريك المؤشر.</string>
+    <string name="glyph_preview_device">معاينة الجهاز</string>
+    <string name="glyph_device_auto">تلقائي</string>
+    <string name="glyph_detected_device">الجهاز المكتشف · %1$s</string>
+    <string name="glyph_mode_ellipsis">نقاط الكتابة</string>
+    <string name="glyph_ellipsis_help">تضيء ثلاث نقاط بالتتابع أثناء الكتابة.</string>
+    <string name="glyph_mode_caret">مؤشر الكتابة</string>
+    <string name="glyph_caret_help">يترك المؤشر أثراً قصيراً وينتقل إلى السطر التالي عند الضغط على الإدخال.</string>
+    <string name="glyph_mode_rhythm">إيقاع الكتابة</string>
+    <string name="glyph_rhythm_help">ترتفع الأعمدة مع سرعة الكتابة وتنخفض عند التوقف.</string>
+    <string name="glyph_mode_mosaic">فسيفساء</string>
+    <string name="glyph_mosaic_help">تضيء كل ضغطة مربعاً يتلاشى تدريجياً.</string>
 </resources>
