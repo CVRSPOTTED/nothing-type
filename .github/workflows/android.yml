@@ -21,6 +21,27 @@ jobs:
           packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
           log-accepted-android-sdk-licenses: false
       - uses: gradle/actions/setup-gradle@v4
+      - name: Prepare Robolectric Android images
+        shell: bash
+        run: |
+          set -euo pipefail
+          image_dir="$RUNNER_TEMP/robolectric-images"
+          mkdir -p "$image_dir"
+          for version in 8.0.0_r4-robolectric-r1-i7 12.1-robolectric-8229987-i7 13-robolectric-9030017-i7 14-robolectric-10818077-i7 15-robolectric-12650502-i7; do
+            file="android-all-instrumented-$version.jar"
+            artifact="org/robolectric/android-all-instrumented/$version/$file"
+            for mirror in https://repo.maven.apache.org/maven2 https://maven-central.storage-download.googleapis.com/maven2; do
+              url="$mirror/$artifact"
+              if checksum="$(curl -fsSL --retry 2 --max-time 45 "$url.sha512")" &&
+                curl -fsSL --retry 2 --max-time 180 "$url" -o "$image_dir/$file.partial" &&
+                printf '%s  %s\n' "$checksum" "$image_dir/$file.partial" | sha512sum --check --status; then
+                mv "$image_dir/$file.partial" "$image_dir/$file"
+                break
+              fi
+            done
+            test -f "$image_dir/$file"
+          done
+          echo "ROBOLECTRIC_IMAGE_DIR=$image_dir" >> "$GITHUB_ENV"
       - name: Verify, lint and build
         run: bash ./gradlew testDebugUnitTest :swipe-research:test lintDebug assembleDebug assembleRelease
       - uses: actions/upload-artifact@v4

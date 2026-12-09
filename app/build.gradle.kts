@@ -29,7 +29,12 @@ android {
     kotlinOptions { jvmTarget = "17" }
     testOptions.unitTests {
         isIncludeAndroidResources = true
-        all { it.systemProperty("robolectric.dependency.repo.url", "https://repo.maven.apache.org/maven2") }
+        all { test ->
+            test.systemProperty("robolectric.dependency.repo.url", "https://repo.maven.apache.org/maven2")
+            providers.environmentVariable("ROBOLECTRIC_IMAGE_DIR").orNull?.let { directory ->
+                test.systemProperty("robolectric.dependency.dir", directory)
+            }
+        }
     }
     buildFeatures { buildConfig = true }
     defaultConfig.buildConfigField("boolean", "GLYPH_SYNC", "false")
