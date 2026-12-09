@@ -172,4 +172,14 @@
     <string name="glyph_rhythm_help">ترتفع الأعمدة مع سرعة الكتابة وتنخفض عند التوقف.</string>
     <string name="glyph_mode_mosaic">فسيفساء</string>
     <string name="glyph_mosaic_help">تضيء كل ضغطة مربعاً يتلاشى تدريجياً.</string>
+    <string name="glyph_screen_preview_help">تعرض هذه النسخة الكتابة على الشاشة. تتطلب المصفوفة الخلفية إصداراً محلياً مع Glyph SDK.</string>
+    <string name="keyboard_mode">وضع لوحة المفاتيح</string>
+    <string name="keyboard_docked">مثبّتة</string>
+    <string name="keyboard_one_hand_left">اليد اليسرى</string>
+    <string name="keyboard_one_hand_right">اليد اليمنى</string>
+    <string name="keyboard_floating">عائمة</string>
+    <string name="keyboard_drag">اسحب لتحريك لوحة المفاتيح. انقر لإعادة ضبط موضعها.</string>
+    <string name="keyboard_mode_help">اختر جانبًا للكتابة بيد واحدة أو اسحب لوحة المفاتيح العائمة من المقبض.</string>
+    <string name="glide_typing">الكتابة بالتمرير</string>
+    <string name="glide_typing_help">مرّر إصبعك على الحروف ثم ارفعه لإدخال الكلمة. تتوفر دون اتصال بالإنجليزية والروسية والفرنسية والألمانية والعربية والتركية والإسبانية والإيطالية.</string>
 </resources>

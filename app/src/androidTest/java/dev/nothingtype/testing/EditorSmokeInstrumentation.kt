@@ -21,16 +21,21 @@ import dev.nothingtype.ime.GlyphSync
 import dev.nothingtype.keyboard.Language
 import dev.nothingtype.settings.GlyphEffect
 import dev.nothingtype.settings.GlyphMode
+import dev.nothingtype.settings.KeyboardPlacement
 import dev.nothingtype.settings.LanguageSwitch
 import dev.nothingtype.settings.Preferences
 
 /** Runs the actual installed IME against native text, password and decimal editors. */
 class EditorSmokeInstrumentation : Instrumentation() {
     private var glyphProbe = false
+    private var placementProbe = false
+    private var screenshots = false
 
     override fun onCreate(arguments: Bundle?) {
         super.onCreate(arguments)
         glyphProbe = arguments?.getString("glyph_sync_probe") == "true"
+        placementProbe = arguments?.getString("placement_probe") == "true"
+        screenshots = arguments?.getString("screenshots") == "true"
         start()
     }
 
@@ -91,6 +96,12 @@ class EditorSmokeInstrumentation : Instrumentation() {
                 return
             }
             focus(editorActivity.editor)
+            if (placementProbe) {
+                runGlideAndPlacementSmoke(editorActivity.editor)
+                result.putString("glide_and_placement", "PASS")
+                code = Activity.RESULT_OK
+                return
+            }
             await("capital letter in sentence field") { key("Q", "Й")?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true }
             await("editor receives text") { read(editorActivity.editor).let { it == "Q" || it == "Й" } }
             val initial = read(editorActivity.editor)
@@ -148,6 +159,8 @@ class EditorSmokeInstrumentation : Instrumentation() {
             await("IME is hidden") { imeRoot() == null }
             focus(editorActivity.editor)
             await("IME restarts in a text editor") { key("q", "Q", "й", "Й") != null }
+            runGlideAndPlacementSmoke(editorActivity.editor)
+            result.putString("glide_and_placement", "PASS: gesture word, Backspace undo, left and right layouts, floating drag and dock")
             runMultilingualDictionarySmoke(editorActivity.editor)
             result.putString("multilingual_dictionaries", "French, Hindi, Arabic and Italian")
             runTypingBenchmark(editorActivity.editor, result)
@@ -419,6 +432,130 @@ class EditorSmokeInstrumentation : Instrumentation() {
             prefs.languageSwitch = mode
             prefs.suggestions = suggestions
             clearEditor()
+        }
+    }
+
+    private fun capture(name: String) {
+        if (!screenshots) return
+        val bitmap = checkNotNull(uiAutomation.takeScreenshot())
+        val parent = checkNotNull(targetContext.getExternalFilesDir(null))
+        java.io.File(parent, "$name.png").outputStream().use {
+            check(bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it))
+        }
+        bitmap.recycle()
+    }
+
+    private fun runGlideAndPlacementSmoke(editor: EditText) {
+        val prefs = Preferences(targetContext)
+        val enabled = prefs.enabledLanguages
+        val language = prefs.language
+        val glide = prefs.glideTyping
+        val placement = prefs.placement
+        val x = prefs.floatingX
+        val y = prefs.floatingY
+        val toolbar = prefs.toolbar
+        val manager = editor.context.getSystemService(InputMethodManager::class.java)
+        fun restart() = runOnMainSync {
+            editor.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_AUTO_CORRECT
+            editor.setText("")
+            manager.restartInput(editor)
+        }
+        fun bounds(vararg labels: String) = Rect().also { rect ->
+            await(labels.joinToString("/")) {
+                val node = key(*labels) ?: return@await false
+                node.getBoundsInScreen(rect)
+                !rect.isEmpty
+            }
+        }
+        fun choose(mode: Int) {
+            val title = targetContext.getString(R.string.keyboard_mode)
+            await("open keyboard mode picker") { key(title)?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true }
+            val label = targetContext.getString(mode)
+            await("select " + label) {
+                uiAutomation.windows.asSequence().mapNotNull { it.root }.mapNotNull { root ->
+                    find(root) { it.isClickable && it.text?.toString() == label }
+                }.firstOrNull()?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true
+            }
+        }
+        try {
+            prefs.enabledLanguages = listOf(Language.EN)
+            prefs.language = Language.EN
+            prefs.glideTyping = true
+            prefs.placement = KeyboardPlacement.DOCKED
+            prefs.toolbar = true
+            restart()
+            await("glide layout renders") { key("q") != null }
+            SystemClock.sleep(750)
+            val path = listOf("h", "e", "l", "o").map { bounds(it, it.uppercase()) }
+            stroke(path) { capture("glide") }
+            try {
+                await("gesture commits hello") { read(editor).equals("hello ", ignoreCase = true) }
+            } catch (error: IllegalStateException) {
+                throw IllegalStateException("Gesture entered [${read(editor)}], glide enabled=${prefs.glideTyping}, path=$path", error)
+            }
+            await("gesture shows candidate") {
+                val word = read(editor).trim()
+                key(targetContext.getString(R.string.suggestion_label, word)) != null
+            }
+            tapSequence(targetContext.getString(R.string.delete_character))
+            await("Backspace removes the gesture word") { read(editor).isEmpty() }
+            tapSequence("h")
+            await("tapping still types a single letter") { read(editor) == "h" }
+            restart()
+            SystemClock.sleep(500)
+            val docked = bounds("q").left
+            choose(R.string.keyboard_one_hand_right)
+            await("right-hand layout shifts right") { bounds("q").left > docked + 20 }
+            capture("one-hand")
+            val right = bounds("q").left
+            choose(R.string.keyboard_one_hand_left)
+            await("left-hand layout shifts left") { bounds("q").left < right - 20 }
+            choose(R.string.keyboard_floating)
+            val grip = targetContext.getString(R.string.keyboard_drag)
+            await("floating handle is shown") { key(grip) != null }
+            SystemClock.sleep(500)
+            val before = bounds(grip)
+            val higher = Rect(before).apply { offset(0, -before.height() * 2) }
+            stroke(listOf(before, higher))
+            await("floating keyboard moves vertically") { bounds(grip).top < before.top - 20 }
+            capture("floating")
+            tapSequence(targetContext.getString(R.string.keyboard_docked))
+            await("docking restores full-width layout") { key(grip) == null && bounds("q").left == docked }
+        } finally {
+            prefs.enabledLanguages = enabled
+            prefs.language = language
+            prefs.glideTyping = glide
+            prefs.placement = placement
+            prefs.saveFloatingPosition(x, y)
+            prefs.toolbar = toolbar
+            restart()
+        }
+    }
+
+    private fun stroke(points: List<Rect>, beforeUp: () -> Unit = {}) {
+        val start = SystemClock.uptimeMillis()
+        swipeEvent(start, points.first(), MotionEvent.ACTION_DOWN)
+        points.zipWithNext().forEach { (from, to) ->
+            for (step in 1..8) {
+                val point = Rect(from).apply {
+                    offset((to.centerX() - from.centerX()) * step / 8,
+                        (to.centerY() - from.centerY()) * step / 8)
+                }
+                swipeEvent(start, point, MotionEvent.ACTION_MOVE)
+            }
+        }
+        beforeUp()
+        swipeEvent(start, points.last(), MotionEvent.ACTION_UP)
+    }
+
+    private fun swipeEvent(start: Long, point: Rect, action: Int) {
+        val event = MotionEvent.obtain(start, SystemClock.uptimeMillis(), action,
+            point.exactCenterX(), point.exactCenterY(), 0)
+        try {
+            event.source = InputDevice.SOURCE_TOUCHSCREEN
+            check(uiAutomation.injectInputEvent(event, true))
+        } finally {
+            event.recycle()
         }
     }
 

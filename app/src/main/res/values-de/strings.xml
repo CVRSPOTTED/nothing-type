@@ -172,4 +172,14 @@
     <string name="glyph_rhythm_help">Die Balken wachsen beim schnellen Tippen und sinken in Pausen.</string>
     <string name="glyph_mode_mosaic">Mosaik</string>
     <string name="glyph_mosaic_help">Jeder Tastendruck lässt eine Kachel aufleuchten und verblassen.</string>
+    <string name="glyph_screen_preview_help">Diese Version zeigt die Eingabe auf dem Bildschirm. Für die rückseitige Matrix ist ein lokaler Build mit dem Glyph SDK erforderlich.</string>
+    <string name="keyboard_mode">Tastaturmodus</string>
+    <string name="keyboard_docked">Angedockt</string>
+    <string name="keyboard_one_hand_left">Linke Hand</string>
+    <string name="keyboard_one_hand_right">Rechte Hand</string>
+    <string name="keyboard_floating">Schwebend</string>
+    <string name="keyboard_drag">Ziehen zum Verschieben. Tippen zum Zurücksetzen.</string>
+    <string name="keyboard_mode_help">Wähle eine Seite für die Einhandbedienung oder ziehe die schwebende Tastatur am Griff.</string>
+    <string name="glide_typing">Wischeingabe</string>
+    <string name="glide_typing_help">Streiche über die Buchstaben und hebe den Finger, um ein Wort einzugeben. Offline für Englisch, Russisch, Französisch, Deutsch, Arabisch, Türkisch, Spanisch und Italienisch.</string>
 </resources>

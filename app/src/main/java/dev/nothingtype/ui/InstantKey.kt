@@ -70,6 +70,8 @@ class InstantKey(context: Context) : Button(context) {
     var iconSizeDp = 22
     var spaceLegend = false
     var repeatDelete = false
+    internal val canStartGlide get() = isPressed && !held
+    internal var glideLetter: Char? = null
     private val legendPaint by lazy { android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG) }
     private val repeatAction = object : Runnable {
         override fun run() {

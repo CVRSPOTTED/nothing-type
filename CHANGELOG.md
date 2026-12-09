@@ -1,5 +1,12 @@
 # История изменений
 
+## 1.1.0
+
+- Added offline glide typing for eight built-in languages, suggested alternatives and word undo.
+- Added left- and right-handed layouts and a draggable floating keyboard that remembers its position.
+- Restored the Glyph Sync switch, typed letters and digits with Sparks, and the live typing preview.
+- The optional local SDK build supports rear-matrix output on Nothing Phone (3) and Phone (4a) Pro.
+
 ## 1.0.0
 
 - Hold Space and swipe horizontally to switch layouts. The globe remains available as a setting.

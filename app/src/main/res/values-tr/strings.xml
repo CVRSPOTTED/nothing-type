@@ -172,4 +172,14 @@
     <string name="glyph_rhythm_help">Hızlı yazarken çubuklar yükselir, durunca alçalır.</string>
     <string name="glyph_mode_mosaic">Mozaik</string>
     <string name="glyph_mosaic_help">Her dokunuş yavaşça sönen bir kareyi yakar.</string>
+    <string name="glyph_screen_preview_help">Bu sürüm yazmayı ekranda gösterir. Arka matris için Glyph SDK ile yerel derleme gerekir.</string>
+    <string name="keyboard_mode">Klavye modu</string>
+    <string name="keyboard_docked">Sabit</string>
+    <string name="keyboard_one_hand_left">Sol el</string>
+    <string name="keyboard_one_hand_right">Sağ el</string>
+    <string name="keyboard_floating">Yüzen</string>
+    <string name="keyboard_drag">Klavyeyi taşımak için sürükleyin. Konumunu sıfırlamak için dokunun.</string>
+    <string name="keyboard_mode_help">Tek elle kullanım için bir taraf seçin veya yüzen klavyeyi tutamacından sürükleyin.</string>
+    <string name="glide_typing">Kaydırarak yazma</string>
+    <string name="glide_typing_help">Bir kelime yazmak için harflerin üzerinde kaydırıp parmağınızı kaldırın. İngilizce, Rusça, Fransızca, Almanca, Arapça, Türkçe, İspanyolca ve İtalyanca çevrimdışı çalışır.</string>
 </resources>

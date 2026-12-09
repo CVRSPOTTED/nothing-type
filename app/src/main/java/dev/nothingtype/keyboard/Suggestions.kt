@@ -13,6 +13,7 @@ class Suggestions(
         (personalWords[language].orEmpty() + extraWords[language].orEmpty() + seedWords[language].orEmpty())
             .map { WordText.normalize(it, language) }.distinct()
     }
+    private val glideLexicons = words.filterKeys(Language::supportsGlide).mapValues { (_, list) -> GlideLexicon(list) }
     private val known = words.mapValues { (_, list) -> list.toHashSet() }
     private val rank = words.mapValues { (_, list) -> list.withIndex().associate { it.value to it.index } }
     private val sorted = words.mapValues { (_, list) -> list.sorted() }
@@ -37,6 +38,9 @@ class Suggestions(
             }
         }
     }
+
+    fun glide(language: Language, points: List<GlidePoint>, keys: Map<Char, GlidePoint>): List<String> =
+        glideLexicons[language]?.decode(points, keys).orEmpty()
 
     fun candidates(input: String, language: Language): List<String> {
         val completions = complete(input, language)

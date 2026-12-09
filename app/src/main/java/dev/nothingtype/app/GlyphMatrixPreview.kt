@@ -7,7 +7,10 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.os.SystemClock
 import android.view.View
+import dev.nothingtype.ime.GLYPH_SYMBOL_LIFETIME_MS
 import dev.nothingtype.ime.GlyphEffects
+import dev.nothingtype.ime.GlyphSymbolRenderer
+import dev.nothingtype.ime.glyphPreviewAlpha
 import dev.nothingtype.ime.GlyphPreviewFrames
 import dev.nothingtype.settings.GlyphDevice
 import dev.nothingtype.settings.GlyphBrightness
@@ -20,7 +23,9 @@ internal class GlyphMatrixPreview(context: Context, device: GlyphDevice = GlyphD
     private val matrixSize get() = device.matrixSize
     private var pixels = IntArray(matrixSize * matrixSize)
     private var demo: Demo? = null
-    private var demoEffects = GlyphEffects(device)
+    private var typing: Typing? = null
+    private var effects = GlyphEffects(device)
+    private var symbolRenderer = GlyphSymbolRenderer(matrixSize)
     private val demoFrame = Runnable { drawDemo() }
     private val observer: (Bitmap?) -> Unit = { bitmap ->
         if (bitmap != null) {
@@ -31,7 +36,7 @@ internal class GlyphMatrixPreview(context: Context, device: GlyphDevice = GlyphD
                 val scaled = Bitmap.createScaledBitmap(bitmap, matrixSize, matrixSize, false)
                 scaled.getPixels(pixels, 0, matrixSize, 0, 0, matrixSize, matrixSize)
             }
-        } else if (demo == null) pixels.fill(Color.TRANSPARENT)
+        } else if (demo == null && typing == null) pixels.fill(Color.TRANSPARENT)
         invalidate()
     }
 
@@ -40,12 +45,17 @@ internal class GlyphMatrixPreview(context: Context, device: GlyphDevice = GlyphD
         var tapsPlayed: Int = 0
     )
 
+    private data class Typing(
+        val effect: GlyphEffect, val brightness: GlyphBrightness, val endsAt: Long, val symbol: IntArray?
+    )
+
     fun setDevice(value: GlyphDevice) {
         if (device == value) return
         stopDemo()
         device = value
         pixels = IntArray(matrixSize * matrixSize)
-        demoEffects = GlyphEffects(value)
+        effects = GlyphEffects(value)
+        symbolRenderer = GlyphSymbolRenderer(matrixSize)
         invalidate()
     }
 
@@ -55,30 +65,56 @@ internal class GlyphMatrixPreview(context: Context, device: GlyphDevice = GlyphD
         drawDemo()
     }
 
-    fun stopDemo() {
-        if (demo == null) return
-        demo = null
+    fun playTyping(text: String, mode: GlyphMode, animation: GlyphEffect, percent: Int) {
+        if (text.isEmpty()) return
+        val effect = mode.effect(animation)
+        val symbol = if (mode == GlyphMode.SYMBOLS) {
+            if (!Character.isLetterOrDigit(text.codePointAt(0))) return
+            val bitmap = symbolRenderer.render(text)
+            IntArray(pixels.size).also { bitmap.getPixels(it, 0, matrixSize, 0, 0, matrixSize, matrixSize) }
+        } else null
+        if (typing?.effect != effect) stopDemo()
+        val now = SystemClock.uptimeMillis()
+        val duration = if (symbol != null) GLYPH_SYMBOL_LIFETIME_MS else effect.durationMs
+        typing = Typing(effect, GlyphBrightness(percent, mode), now + duration, symbol)
+        effects.tap(now, newLine = text == "\n")
         removeCallbacks(demoFrame)
-        demoEffects.clear()
+        drawDemo()
+    }
+
+    fun stopDemo() {
+        if (demo == null && typing == null) return
+        demo = null
+        typing = null
+        removeCallbacks(demoFrame)
+        effects.clear()
         pixels.fill(Color.TRANSPARENT)
         invalidate()
     }
 
     private fun drawDemo() {
-        val current = demo ?: return
+        val current = demo
+        val live = typing
+        val effect = current?.effect ?: live?.effect ?: return
+        val brightness = current?.brightness ?: checkNotNull(live).brightness
         val now = SystemClock.uptimeMillis()
-        while (current.tapsPlayed < current.count && now >= current.startedAt + current.tapsPlayed * 125L) {
-            demoEffects.tap(current.startedAt + current.tapsPlayed * 125L,
-                newLine = current.effect == GlyphEffect.CARET && current.tapsPlayed == 3)
-            current.tapsPlayed++
+        if (current != null) {
+            while (current.tapsPlayed < current.count && now >= current.startedAt + current.tapsPlayed * 125L) {
+                effects.tap(current.startedAt + current.tapsPlayed * 125L,
+                    newLine = current.effect == GlyphEffect.CARET && current.tapsPlayed == 3)
+                current.tapsPlayed++
+            }
         }
-        val levels = demoEffects.levels(current.effect, now)
-        if (levels == null && current.tapsPlayed == current.count) {
+        val levels = effects.levels(effect, now)
+        if ((live != null && now >= live.endsAt) ||
+            (current != null && levels == null && current.tapsPlayed == current.count)) {
             stopDemo()
             return
         }
+        val symbol = live?.symbol
         for (index in pixels.indices) {
-            val alpha = levels?.let { current.brightness.effect(it[index]) } ?: 0
+            val symbolAlpha = Color.alpha(symbol?.get(index) ?: 0)
+            val alpha = glyphPreviewAlpha(symbolAlpha, levels?.get(index) ?: 0, brightness)
             pixels[index] = Color.argb(alpha, 255, 255, 255)
         }
         invalidate()

@@ -172,4 +172,14 @@
     <string name="glyph_rhythm_help">Столбики растут при быстром наборе и опадают в паузах.</string>
     <string name="glyph_mode_mosaic">Мозаика</string>
     <string name="glyph_mosaic_help">Каждое нажатие зажигает блок, который постепенно гаснет.</string>
+    <string name="glyph_screen_preview_help">В этой сборке набор можно проверить на экране. Для задней матрицы нужна локальная сборка с Glyph SDK.</string>
+    <string name="keyboard_mode">Режим клавиатуры</string>
+    <string name="keyboard_docked">Обычный</string>
+    <string name="keyboard_one_hand_left">Левая рука</string>
+    <string name="keyboard_one_hand_right">Правая рука</string>
+    <string name="keyboard_floating">Плавающий</string>
+    <string name="keyboard_drag">Перетащите клавиатуру. Нажмите, чтобы сбросить её положение.</string>
+    <string name="keyboard_mode_help">Выберите сторону для набора одной рукой или перетащите плавающую клавиатуру за ручку.</string>
+    <string name="glide_typing">Свайп-набор</string>
+    <string name="glide_typing_help">Проведите по буквам и отпустите палец, чтобы ввести слово. Работает офлайн на английском, русском, французском, немецком, арабском, турецком, испанском и итальянском.</string>
 </resources>

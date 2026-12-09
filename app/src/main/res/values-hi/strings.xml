@@ -172,4 +172,14 @@
     <string name="glyph_rhythm_help">तेज़ टाइपिंग पर पट्टियाँ ऊपर जाती हैं और रुकने पर नीचे आती हैं।</string>
     <string name="glyph_mode_mosaic">मोज़ेक</string>
     <string name="glyph_mosaic_help">हर टैप एक चौकोर टाइल को रोशन करता है जो धीरे-धीरे बुझती है।</string>
+    <string name="glyph_screen_preview_help">यह बिल्ड स्क्रीन पर टाइपिंग का पूर्वावलोकन दिखाता है। पीछे की मैट्रिक्स के लिए Glyph SDK वाला स्थानीय बिल्ड चाहिए।</string>
+    <string name="keyboard_mode">कीबोर्ड मोड</string>
+    <string name="keyboard_docked">डॉक किया हुआ</string>
+    <string name="keyboard_one_hand_left">बायाँ हाथ</string>
+    <string name="keyboard_one_hand_right">दायाँ हाथ</string>
+    <string name="keyboard_floating">फ़्लोटिंग</string>
+    <string name="keyboard_drag">कीबोर्ड खिसकाने के लिए खींचें। उसकी जगह रीसेट करने के लिए टैप करें।</string>
+    <string name="keyboard_mode_help">एक हाथ से टाइप करने के लिए कोई तरफ़ चुनें या फ़्लोटिंग कीबोर्ड को हैंडल से खींचें।</string>
+    <string name="glide_typing">स्वाइप टाइपिंग</string>
+    <string name="glide_typing_help">शब्द डालने के लिए अक्षरों पर उंगली फिराएँ और उठाएँ। अंग्रेज़ी, रूसी, फ़्रेंच, जर्मन, अरबी, तुर्की, स्पैनिश और इतालवी में ऑफ़लाइन उपलब्ध है।</string>
 </resources>

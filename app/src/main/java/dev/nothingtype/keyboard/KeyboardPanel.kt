@@ -2,6 +2,9 @@ package dev.nothingtype.keyboard
 
 import android.content.Context
 import android.content.res.Configuration
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.Color
 import android.graphics.Rect
 import android.graphics.drawable.InsetDrawable
@@ -14,9 +17,11 @@ import android.widget.LinearLayout
 import android.widget.PopupWindow
 import dev.nothingtype.R
 import dev.nothingtype.settings.KeyboardFonts
+import dev.nothingtype.settings.KeyboardPlacement
 import dev.nothingtype.settings.LanguageSwitch
 import dev.nothingtype.settings.Palette
 import dev.nothingtype.settings.Preferences
+import dev.nothingtype.settings.label
 import dev.nothingtype.ui.action
 import dev.nothingtype.ui.dp
 import dev.nothingtype.ui.InstantKey
@@ -36,7 +41,10 @@ class KeyboardPanel(
     private val command: (Command) -> Unit,
     private val sensitive: Boolean = false,
     private val enterLabel: String = "↵",
-    private val chooseSuggestion: (String) -> Unit = {}
+    private val chooseSuggestion: (String) -> Unit = {},
+    private val glideEnabled: Boolean = false,
+    private val commitGlide: (List<GlidePoint>, Map<Char, GlidePoint>) -> Unit = { _, _ -> },
+    private val choosePlacement: ((KeyboardPlacement) -> Unit)? = null
 ) : LinearLayout(context) {
     private var keyTypeface = android.graphics.Typeface.DEFAULT
     private val numeric get() = state.layer == Layer.NUMBER || state.layer == Layer.PHONE
@@ -49,6 +57,8 @@ class KeyboardPanel(
     private var voicePreview = ""
     private var toolsRow: LinearLayout? = null
     private var candidatesRow: LinearLayout? = null
+    private var placementRow: LinearLayout? = null
+    private var choosingPlacement = false
     private var cachedCandidates = emptyList<String>()
     private var renderedShift = false
     private var voiceStatus = context.getString(R.string.voice_idle)
@@ -57,6 +67,21 @@ class KeyboardPanel(
     private var alternativesPopup: PopupWindow? = null
     private val typingRows = mutableListOf<LinearLayout>()
     private val touchRouter = KeyboardTouchRouter(this, ::keyAt) { lastTypingKey?.confirmPendingTap() }
+
+    private val canGlide get() = glideEnabled && state.layer == Layer.LETTERS && state.language.supportsGlide
+    private var glideOrigin: InstantKey? = null
+    private var gliding = false
+    private var rejectGlide = false
+    private val glidePoints = ArrayList<GlidePoint>(64)
+    private val glidePath = Path()
+    private val glidePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = prefs.keyboardAccent.color ?: prefs.palette.ink
+        alpha = 175
+        style = Paint.Style.STROKE
+        strokeWidth = context.dp(4).toFloat()
+        strokeCap = Paint.Cap.ROUND
+        strokeJoin = Paint.Join.ROUND
+    }
 
     init {
         orientation = VERTICAL
@@ -93,8 +118,89 @@ class KeyboardPanel(
         return nearest
     }
 
-    override fun dispatchTouchEvent(event: MotionEvent): Boolean =
-        touchRouter.dispatch(event) ?: super.dispatchTouchEvent(event)
+    override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+        if (routeGlide(event)) return true
+        return touchRouter.dispatch(event) ?: super.dispatchTouchEvent(event)
+    }
+
+    private fun routeGlide(event: MotionEvent): Boolean {
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                clearGlide()
+                glideOrigin = keyAt(event.x, event.y)?.takeIf {
+                    canGlide && it.glideLetter != null && !it.instant && alternativesPopup == null
+                }
+                if (glideOrigin != null) addGlidePoint(event.x, event.y)
+            }
+            MotionEvent.ACTION_POINTER_DOWN -> {
+                if (gliding) rejectGlide = true else clearGlide()
+            }
+            MotionEvent.ACTION_MOVE, MotionEvent.ACTION_UP -> if (gliding || glideOrigin != null) {
+                if (!rejectGlide) {
+                    for (i in 0 until event.historySize) addGlidePoint(event.getHistoricalX(i), event.getHistoricalY(i))
+                    addGlidePoint(event.x, event.y)
+                    val origin = glideOrigin
+                    if (!gliding && origin?.canStartGlide == true && alternativesPopup == null &&
+                        keyAt(event.x, event.y)?.let { it !== origin && it.glideLetter != null } == true &&
+                        glidePoints.first().distanceSquared(glidePoints.last()) >= (origin.width * 0.65f).let { it * it }) {
+                        gliding = true
+                        touchRouter.cancel()
+                    }
+                }
+                if (gliding) {
+                    if (event.actionMasked == MotionEvent.ACTION_UP) {
+                        if (!rejectGlide) submitGlide()
+                        clearGlide()
+                    } else invalidate()
+                    return true
+                }
+                if (event.actionMasked == MotionEvent.ACTION_UP) clearGlide()
+            }
+            MotionEvent.ACTION_CANCEL -> {
+                val handled = gliding
+                clearGlide()
+                return handled
+            }
+        }
+        return gliding
+    }
+
+    private fun addGlidePoint(x: Float, y: Float) {
+        val point = GlidePoint(x, y)
+        val previous = glidePoints.lastOrNull()
+        if (previous != null && previous.distanceSquared(point) < 4f) return
+        if (glidePoints.size == 256) { rejectGlide = true; return }
+        if (previous == null) glidePath.moveTo(x, y) else glidePath.lineTo(x, y)
+        glidePoints.add(point)
+    }
+
+    private fun submitGlide() {
+        val scale = 10f / width.coerceAtLeast(1)
+        val layout = buildMap {
+            letterButtons.forEach { view ->
+                val key = view as InstantKey
+                val letter = key.glideLetter ?: return@forEach
+                val row = key.parent as LinearLayout
+                put(letter, GlidePoint((row.x + key.x + key.width / 2f) * scale,
+                    (row.y + key.y + key.height / 2f) * scale))
+            }
+        }
+        commitGlide(glidePoints.map { GlidePoint(it.x * scale, it.y * scale) }, layout)
+    }
+
+    private fun clearGlide() {
+        if (gliding) invalidate()
+        glideOrigin = null
+        gliding = false
+        rejectGlide = false
+        glidePoints.clear()
+        glidePath.rewind()
+    }
+
+    override fun dispatchDraw(canvas: Canvas) {
+        super.dispatchDraw(canvas)
+        if (gliding) canvas.drawPath(glidePath, glidePaint)
+    }
 
     private fun key(row: LinearLayout, text: String, weight: Float = 1f, accent: Boolean = false,
                     description: String = text, immediate: Boolean = false, typing: Boolean = immediate,
@@ -165,6 +271,28 @@ class KeyboardPanel(
                 android.content.res.ColorStateList.valueOf(0x337F7F7F), null,
                 rounded(android.graphics.Color.WHITE, context.dp(24).toFloat()))
             layoutParams.height = context.dp(48)
+        }
+    }
+
+    private fun placementTool(line: LinearLayout) {
+        if (choosePlacement == null) return
+        tool(line, R.drawable.tool_placement, context.getString(R.string.keyboard_mode)) {
+            choosingPlacement = !choosingPlacement
+            updateHeader()
+        }
+    }
+
+    private fun placementChoices(header: android.widget.FrameLayout) {
+        val select = choosePlacement ?: return
+        val line = row(header = header).also { placementRow = it }
+        KeyboardPlacement.entries.forEach { mode ->
+            val button = key(line, context.getString(mode.label), accent = prefs.placement == mode) {
+                choosingPlacement = false
+                updateHeader()
+                select(mode)
+            }
+            button.isSelected = mode == prefs.placement
+            button.layoutParams.height = context.dp(48)
         }
     }
 
@@ -301,8 +429,10 @@ class KeyboardPanel(
         val values = cachedCandidates
         val speaking = voiceStatus != context.getString(R.string.voice_idle) && voiceRow != null
         val show = values.isNotEmpty() && candidatesRow != null
-        candidatesRow?.visibility = if (show && !speaking) VISIBLE else INVISIBLE
-        toolsRow?.visibility = if (speaking || show) INVISIBLE else VISIBLE
+        val choosing = choosingPlacement && placementRow != null && !speaking
+        candidatesRow?.visibility = if (show && !speaking && !choosing) VISIBLE else INVISIBLE
+        toolsRow?.visibility = if (speaking || show || choosing) INVISIBLE else VISIBLE
+        placementRow?.visibility = if (choosing) VISIBLE else INVISIBLE
         voiceRow?.visibility = if (speaking) VISIBLE else INVISIBLE
         candidateButtons.forEachIndexed { index, button ->
             val text = values.getOrNull(index).orEmpty()
@@ -341,7 +471,14 @@ class KeyboardPanel(
         if (renderedShift != state.shift) {
             renderedShift = state.shift
             state.rows().flatten().forEachIndexed { i, text ->
-                letterButtons.getOrNull(i)?.let { it.text = text; it.contentDescription = text }
+                letterButtons.getOrNull(i)?.let {
+                    it.text = text
+                    it.contentDescription = text
+                    if (canGlide && !state.language.usesCase) {
+                        val key = it as InstantKey
+                        key.glideLetter = text.singleOrNull()?.takeIf(Char::isLetter)
+                    }
+                }
             }
         }
         updateShiftIcon()
@@ -394,19 +531,21 @@ class KeyboardPanel(
         alternativesPopup?.dismiss()
         touchRouter.cancel()
         typingRows.clear()
+        clearGlide()
         lastTypingKey = null
         renderedShift = state.shift
         state.compactRussian = prefs.compactRussian
         keyTypeface = KeyboardFonts.resolve(context, prefs.keyboardFont)
         removeAllViews()
         letterButtons.clear(); candidateButtons.clear(); shiftButton = null; voiceButton = null; toolsRow = null; candidatesRow = null
-        voiceRow = null; voiceSummary = null
+        voiceRow = null; voiceSummary = null; placementRow = null
+        choosingPlacement = false
         ambientDrawable?.running = false
         setPadding(context.dp(4), context.dp(6), context.dp(4), context.dp(8))
         ambientDrawable = if (prefs.ambient) AmbientDrawable(prefs.palette.canvas) else null
         background = ambientDrawable ?: rounded(prefs.palette.canvas, context.dp(20).toFloat())
         effectVisibility()
-        val showCandidates = prefs.suggestions && !sensitive && !numeric && state.layer != Layer.EMOJI
+        val showCandidates = (prefs.suggestions || canGlide) && !sensitive && !numeric && state.layer != Layer.EMOJI
         val header = if (prefs.toolbar || showCandidates) android.widget.FrameLayout(context).also {
             // All rows share a slot, so toggling visibility never removes a row from layout.
             addView(it, LayoutParams(LayoutParams.MATCH_PARENT, context.dp(48) + 2 * context.dp(3)))
@@ -420,6 +559,7 @@ class KeyboardPanel(
                 }
                 tool(tools, R.drawable.tool_paste, context.getString(R.string.paste)) { command(Command.PASTE) }
             }
+            placementTool(tools)
             tool(tools, R.drawable.tool_settings, context.getString(R.string.settings)) { command(Command.SETTINGS) }
             if (!sensitive && !numeric) {
                 voiceButton = tool(tools, R.drawable.tool_mic, context.getString(R.string.voice_input)) { command(Command.VOICE) }
@@ -443,6 +583,7 @@ class KeyboardPanel(
         }
         if (showCandidates) {
             val candidates = row(header = header).also { candidatesRow = it }
+            if (prefs.toolbar) placementTool(candidates)
             tool(candidates, R.drawable.tool_settings, context.getString(R.string.settings)) { command(Command.SETTINGS) }
             repeat(3) { index ->
                 val button = key(candidates, "") { cachedCandidates.getOrNull(index)?.let(chooseSuggestion) }
@@ -452,6 +593,7 @@ class KeyboardPanel(
                 candidateButtons.add(button)
             }
         }
+        if (prefs.toolbar && header != null) placementChoices(header)
         updateHeader()
         val rows = state.rows()
         val hasImportedNumberRow = state.language == Language.CUSTOM && state.importedLayout?.rows?.size == 4
@@ -488,12 +630,14 @@ class KeyboardPanel(
                 lateinit var button: InstantKey
                 val extras = if (state.layer == Layer.LETTERS && state.language == Language.CUSTOM)
                     state.importedAlternatives(index, column) else alternateSymbols(char)
-                button = key(line, char, immediate = extras.isEmpty(), typing = true) {
+                val glideKey = canGlide && char.any(Char::isLetter)
+                button = key(line, char, immediate = !glideKey && extras.isEmpty(), typing = true) {
                     val value = button.text.toString()
                     state.afterCommit()
                     commit(value)
                     updateCase()
                 }
+                if (glideKey) button.glideLetter = char.lowercase(state.language.locale).singleOrNull()
                 addAlternatives(button, extras)
                 letterButtons.add(button)
             }

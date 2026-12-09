@@ -175,4 +175,14 @@
     <string name="glyph_rhythm_help">Bars grow as typing speeds up and fall during a pause.</string>
     <string name="glyph_mode_mosaic">Mosaic</string>
     <string name="glyph_mosaic_help">Each tap lights a tile that slowly fades.</string>
+    <string name="glyph_screen_preview_help">This build previews typing on screen. The rear matrix requires a local build with the Glyph SDK.</string>
+    <string name="keyboard_mode">Keyboard mode</string>
+    <string name="keyboard_docked">Docked</string>
+    <string name="keyboard_one_hand_left">Left hand</string>
+    <string name="keyboard_one_hand_right">Right hand</string>
+    <string name="keyboard_floating">Floating</string>
+    <string name="keyboard_drag">Drag to move the keyboard. Tap to reset its position.</string>
+    <string name="keyboard_mode_help">Choose a side for one-handed use or drag the floating keyboard by its handle.</string>
+    <string name="glide_typing">Glide typing</string>
+    <string name="glide_typing_help">Slide across letters and lift to enter a word. English, Russian, French, German, Arabic, Turkish, Spanish and Italian. Works offline.</string>
 </resources>

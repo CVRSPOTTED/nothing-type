@@ -2,12 +2,18 @@ package dev.nothingtype.ime
 
 import android.content.ClipboardManager
 import android.content.Intent
+import android.graphics.Color
+import android.graphics.Rect
+import android.graphics.drawable.ColorDrawable
 import android.inputmethodservice.InputMethodService
 import android.text.InputType
 import android.text.TextUtils
 import android.view.KeyEvent
 import android.view.KeyCharacterMap
 import android.view.View
+import android.view.Window
+import android.view.WindowManager.LayoutParams.MATCH_PARENT
+import dev.nothingtype.keyboard.GlidePoint
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodSubtype
 import android.widget.Toast
@@ -24,6 +30,7 @@ import dev.nothingtype.keyboard.DictionaryRepository
 import dev.nothingtype.keyboard.WordText
 import dev.nothingtype.R
 import dev.nothingtype.settings.Preferences
+import dev.nothingtype.settings.KeyboardPlacement
 
 open class NothingTypeIme : InputMethodService() {
     private lateinit var prefs: Preferences
@@ -34,6 +41,10 @@ open class NothingTypeIme : InputMethodService() {
     private var customAction = false
     private var rawInput = false
     private var keyboard: KeyboardPanel? = null
+    private var frame: KeyboardFrame? = null
+    private val floatingBounds = Rect()
+    private data class GlideWord(val text: String, val choices: List<String>, var cursor: Int? = null)
+    private var glideWord: GlideWord? = null
     private var dictionary = DictionaryRepository.fallback
     private var dictionaryRequest = 0
     private var dictionaryKey: Pair<Language, Set<String>>? = null
@@ -75,6 +86,31 @@ open class NothingTypeIme : InputMethodService() {
     override fun onEvaluateFullscreenMode() = false
     override fun onCreateInputView(): View = panel()
 
+    override fun onConfigureWindow(win: Window, isFullscreen: Boolean, isCandidatesOnly: Boolean) {
+        super.onConfigureWindow(win, isFullscreen, isCandidatesOnly)
+        val floating = ::prefs.isInitialized && prefs.placement == KeyboardPlacement.FLOATING && !isCandidatesOnly
+        if (floating) win.setLayout(MATCH_PARENT, MATCH_PARENT)
+        win.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+    }
+
+    override fun onComputeInsets(outInsets: Insets) {
+        super.onComputeInsets(outInsets)
+        val current = frame ?: return
+        if (!current.floating || !isInputViewShown) return
+        current.floatingBounds(floatingBounds)
+        outInsets.contentTopInsets = current.rootView.height
+        outInsets.visibleTopInsets = outInsets.contentTopInsets
+        outInsets.touchableInsets = Insets.TOUCHABLE_INSETS_REGION
+        outInsets.touchableRegion.set(floatingBounds)
+    }
+
+    private fun changePlacement(placement: KeyboardPlacement) {
+        if (prefs.placement == placement) return
+        prefs.placement = placement
+        window?.window?.let { onConfigureWindow(it, false, false) }
+        setInputView(panel())
+    }
+
     override fun onStartInput(info: EditorInfo, restarting: Boolean) {
         stopGlyphSync()
         super.onStartInput(info, restarting)
@@ -83,6 +119,7 @@ open class NothingTypeIme : InputMethodService() {
         stopVoice()
         if (restarting) currentInputConnection?.finishComposingText()
         composing.clear()
+        glideWord = null
         compositionSupported = true
         undoCorrection = null
         keepOriginal = false
@@ -178,16 +215,19 @@ open class NothingTypeIme : InputMethodService() {
         if (state.language == Language.CUSTOM && state.importedLayout == null) state.language = Language.EN
         loadDictionary()
         val keys = KeyboardPanel(AppLocales.forKeyboard(this), prefs, state, commit = ::typeText, command = ::command,
-            sensitive = privateField || rawInput, enterLabel = actionLabel, chooseSuggestion = ::acceptSuggestion)
+            sensitive = privateField || rawInput, enterLabel = actionLabel, chooseSuggestion = ::acceptSuggestion,
+            glideEnabled = allowSuggestions && prefs.glideTyping, commitGlide = ::typeGlide,
+            choosePlacement = ::changePlacement)
         keyboard = keys
         updateSuggestions()
-        return KeyboardFrame(this, prefs, keys)
+        return KeyboardFrame(keys.context, prefs, keys) { changePlacement(KeyboardPlacement.DOCKED) }.also { frame = it }
     }
 
     private fun updateSuggestions() {
-        keyboard?.updateSuggestions(if (state.language.hasDictionary && allowSuggestions && prefs.suggestions) dictionary.candidates(composing.toString(), state.language) else emptyList())
+        keyboard?.updateSuggestions(glideWord?.choices ?: if (state.language.hasDictionary && allowSuggestions && prefs.suggestions) dictionary.candidates(composing.toString(), state.language) else emptyList())
     }
     private fun finishWord() {
+        glideWord = null
         undoCorrection = null
         keepOriginal = false
         if (composing.isNotEmpty()) currentInputConnection?.finishComposingText()
@@ -236,6 +276,15 @@ open class NothingTypeIme : InputMethodService() {
         stopVoice()
         undoCorrection = null
         val connection = currentInputConnection ?: return
+        val glide = glideWord
+        if (glide != null) {
+            glideWord = null
+            if (text.length == 1 && text[0] in " .,!?:;،؛؟।॥" && cursorAfterGlide(connection, glide)) {
+                if (text == " ") { updateSuggestions(); return }
+                connection.deleteSurroundingText(1, 0)
+            }
+            updateSuggestions()
+        }
         if (rawInput) {
             val flags = KeyEvent.FLAG_SOFT_KEYBOARD or KeyEvent.FLAG_KEEP_TOUCH_MODE
             val events = KeyCharacterMap.load(KeyCharacterMap.VIRTUAL_KEYBOARD).getEvents(text.toCharArray())
@@ -273,6 +322,63 @@ open class NothingTypeIme : InputMethodService() {
         }
         updateCapsAfterTyping(text)
         showGlyph(text)
+    }
+
+    private fun typeGlide(points: List<GlidePoint>, keys: Map<Char, GlidePoint>) {
+        if (!allowSuggestions || !prefs.glideTyping || state.layer != Layer.LETTERS) return
+        val connection = currentInputConnection ?: return
+        val matches = dictionary.glide(state.language, points, keys)
+        if (matches.isEmpty()) return
+        stopVoice()
+        val choices = matches.map { word ->
+            when {
+                state.capsLock -> state.upper(word)
+                state.shift -> word.replaceFirstChar { it.titlecase(state.language.locale) }
+                else -> word
+            }
+        }
+        val before = connection.getTextBeforeCursor(1, 0)?.lastOrNull()
+        val separator = if (before?.isLetterOrDigit() == true && connection.getSelectedText(0).isNullOrEmpty()) " " else ""
+        val result = separator + choices.first() + " "
+        connection.beginBatchEdit()
+        try {
+            finishWord()
+            if (connection.commitText(result, 1)) {
+                glideWord = GlideWord(result, choices)
+                state.afterCommit()
+                keyboard?.updateCase()
+                updateCapsAfterTyping(result)
+                updateSuggestions()
+                showGlyph(choices.first())
+            }
+        } finally {
+            connection.endBatchEdit()
+        }
+    }
+
+    private fun cursorAfterGlide(connection: android.view.inputmethod.InputConnection, glide: GlideWord): Boolean =
+        connection.getSelectedText(0).isNullOrEmpty() &&
+            connection.getTextBeforeCursor(glide.text.length, 0)?.toString() == glide.text
+
+    private fun applyGlideAlternative(word: String, glide: GlideWord) {
+        if (word !in glide.choices) return
+        glideWord = null
+        val connection = currentInputConnection ?: return
+        if (cursorAfterGlide(connection, glide)) {
+            connection.beginBatchEdit()
+            try {
+                if (connection.deleteSurroundingText(glide.text.length, 0)) {
+                    val replacement = (if (glide.text.startsWith(' ')) " " else "") + word + " "
+                    if (connection.commitText(replacement, 1)) {
+                        glideWord = GlideWord(replacement, glide.choices)
+                        updateCapsAfterTyping(replacement)
+                    }
+                }
+            } finally {
+                connection.endBatchEdit()
+            }
+        }
+        updateSuggestions()
     }
 
     private fun showGlyph(text: String) {
@@ -328,6 +434,7 @@ open class NothingTypeIme : InputMethodService() {
         return true
     }
     private fun acceptSuggestion(word: String) {
+        glideWord?.let { applyGlideAlternative(word, it); return }
         if (!allowSuggestions || !prefs.suggestions || composing.isEmpty()) return
         if (word !in dictionary.candidates(composing.toString(), state.language)) return
         val connection = currentInputConnection ?: return
@@ -358,6 +465,14 @@ open class NothingTypeIme : InputMethodService() {
                 correction.cursorEnd = newSelEnd
             }
         }
+        glideWord?.let { glide ->
+            if (newSelStart != newSelEnd || glide.cursor?.let { it != newSelEnd } == true) {
+                glideWord = null
+                updateSuggestions()
+            } else {
+                glide.cursor = newSelEnd
+            }
+        }
         refreshCapsFromEditor()
     }
     override fun onFinishInputView(finishingInput: Boolean) {
@@ -368,7 +483,7 @@ open class NothingTypeIme : InputMethodService() {
     override fun onFinishInput() {
         stopGlyphSync()
         capsRequest++; recentTyping = ""; stopVoice(); undoCorrection = null; keepOriginal = false
-        composing.clear(); keyboard?.updateSuggestions(emptyList())
+        composing.clear(); glideWord = null; keyboard?.updateSuggestions(emptyList())
         super.onFinishInput()
     }
     override fun onDestroy() {
@@ -396,6 +511,12 @@ open class NothingTypeIme : InputMethodService() {
         when (command) {
             Command.DELETE -> {
                 if (rawInput) { keyEvent(KeyEvent.KEYCODE_DEL); return }
+                glideWord?.let { glide ->
+                    glideWord = null
+                    updateSuggestions()
+                    if (connection != null && cursorAfterGlide(connection, glide) &&
+                        connection.deleteSurroundingText(glide.text.length, 0)) return
+                }
                 if (restoreCorrection()) return
                 if (composing.isNotEmpty()) {
                     keepOriginal = false

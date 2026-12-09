@@ -27,6 +27,8 @@ import dev.nothingtype.settings.KeyboardAccent
 import dev.nothingtype.settings.KeyboardFont
 import dev.nothingtype.settings.KeyboardFonts
 import dev.nothingtype.settings.LanguageSwitch
+import dev.nothingtype.settings.KeyboardPlacement
+import dev.nothingtype.settings.label
 import dev.nothingtype.settings.Palette
 import dev.nothingtype.settings.Preferences
 import dev.nothingtype.ui.NothingSwitch
@@ -195,7 +197,8 @@ class MainActivity : Activity() {
             ?.startsWith("$packageName/") == true
 
     private fun updateStatus() {
-        glyphTestEditor?.visibility = if (isKeyboardSelected() && prefs.glyphSync) View.VISIBLE else View.GONE
+        glyphTestEditor?.visibility = if (prefs.glyphSync && (!GlyphSync.isAvailable || isKeyboardSelected()))
+            View.VISIBLE else View.GONE
         val label = status ?: return
         val manager = getSystemService(InputMethodManager::class.java)
         val enabled = manager.enabledInputMethodList.any { it.packageName == packageName }
@@ -336,19 +339,15 @@ class MainActivity : Activity() {
     }
 
     private fun buildGlyphSyncCard() {
-        if (GlyphSync.isAvailable) buildGlyphHardwareControls() else {
-            val preview = GlyphMatrixPreview(this, prefs.glyphPreviewDevice)
-            buildGlyphDevicePicker(preview)
-            buildGlyphBrightnessSlider()
-            buildGlyphAnimations(preview)
-        }
-    }
-
-    private fun buildGlyphHardwareControls() {
+        val hardware = GlyphSync.isAvailable
+        val symbolPreview = GlyphMatrixPreview(this, prefs.glyphPreviewDevice)
+        val animationPreview = GlyphMatrixPreview(this, prefs.glyphPreviewDevice)
         val group = card()
         toggle(getString(R.string.glyph_sync), prefs.glyphSync, group) { enabled ->
             prefs.glyphSync = enabled
             if (!enabled) {
+                symbolPreview.stopDemo()
+                animationPreview.stopDemo()
                 glyphTestEditor?.let { editor ->
                     getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(editor.windowToken, 0)
                     editor.text.clear()
@@ -362,15 +361,33 @@ class MainActivity : Activity() {
             setSingleLine()
             hint = getString(R.string.test_keyboard)
             inputType = android.text.InputType.TYPE_CLASS_TEXT
-            privateImeOptions = GlyphSync.PREVIEW_EDITOR
+            if (hardware) privateImeOptions = GlyphSync.PREVIEW_EDITOR
+        }
+        if (!hardware) {
+            val graphemes = android.icu.text.BreakIterator.getCharacterInstance()
+            editor.addTextChangedListener(object : android.text.TextWatcher {
+                override fun beforeTextChanged(text: CharSequence?, start: Int, count: Int, after: Int) = Unit
+                override fun afterTextChanged(text: android.text.Editable?) = Unit
+
+                override fun onTextChanged(text: CharSequence?, start: Int, before: Int, count: Int) {
+                    if (!prefs.glyphSync || text == null || count == 0) return
+                    val end = start + count
+                    graphemes.setText(text.toString())
+                    val last = graphemes.preceding(end)
+                    if (last != android.icu.text.BreakIterator.DONE) {
+                        symbolPreview.playTyping(text.subSequence(last, end).toString(), prefs.glyphMode,
+                            prefs.glyphAnimation, prefs.glyphBrightness)
+                    }
+                    graphemes.setText("")
+                }
+            })
         }
         glyphTestEditor = editor
-        val symbolPreview = GlyphMatrixPreview(this, prefs.glyphPreviewDevice)
         group.addView(glyphPreviewRow(editor, symbolPreview))
         group.gap(8)
-        group.addView(label(getString(R.string.glyph_sync_help), 12f, muted))
+        val explanation = if (hardware) R.string.glyph_sync_help else R.string.glyph_screen_preview_help
+        group.addView(label(getString(explanation), 12f, muted))
 
-        val animationPreview = GlyphMatrixPreview(this, prefs.glyphPreviewDevice)
         buildGlyphDevicePicker(symbolPreview, animationPreview)
 
         val modeCard = card()
@@ -399,6 +416,7 @@ class MainActivity : Activity() {
                 setPadding(dp(6), dp(8), dp(6), dp(8))
                 setOnClickListener {
                     prefs.glyphMode = mode
+                    symbolPreview.stopDemo()
                     updateMode()
                 }
             }, LinearLayout.LayoutParams(0, -2, 1f))
@@ -589,6 +607,22 @@ class MainActivity : Activity() {
 
     private fun buildPlacement() {
         heading(getString(R.string.placement), getString(R.string.placement_detail))
+        val modes = choiceRow().apply { orientation = LinearLayout.VERTICAL }
+        KeyboardPlacement.entries.forEach { mode ->
+            modes.addView(action(getString(mode.label), surface, ink, 24).apply {
+                minHeight = dp(48)
+                setOnClickListener {
+                    prefs.placement = mode
+                    updateChoices(modes, mode.ordinal)
+                }
+            }, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(4) })
+        }
+        card().apply {
+            cardTitle(this, R.string.keyboard_mode)
+            addView(modes)
+            updateChoices(modes, prefs.placement.ordinal)
+            addView(label(getString(R.string.keyboard_mode_help), 12f, muted))
+        }
         slider(getString(R.string.navigation_reserve), 0, 180, prefs.navigationReserve) { prefs.navigationReserve = it }
         slider(getString(R.string.keyboard_width), 75, 100, prefs.widthPercent, "%") { prefs.widthPercent = it }
         slider(getString(R.string.side_padding), 0, 24, prefs.sideMargin) { prefs.sideMargin = it }
@@ -642,6 +676,8 @@ class MainActivity : Activity() {
         page.addView(label(getString(R.string.key_size_help), 12f, muted))
         toggle(getString(R.string.number_row), prefs.numbers) { prefs.numbers = it }
         toggle(getString(R.string.toolbar), prefs.toolbar) { prefs.toolbar = it }
+        toggle(getString(R.string.glide_typing), prefs.glideTyping) { prefs.glideTyping = it }
+        page.addView(label(getString(R.string.glide_typing_help), 12f, muted))
         toggle(getString(R.string.instant_input), prefs.instantInput) { prefs.instantInput = it }
         page.addView(label(getString(R.string.input_help), 12f, muted))
         toggle(getString(R.string.local_suggestions), prefs.suggestions) { prefs.suggestions = it }

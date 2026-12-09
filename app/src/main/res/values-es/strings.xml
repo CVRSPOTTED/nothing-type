@@ -172,4 +172,14 @@
     <string name="glyph_rhythm_help">Las barras suben al escribir más rápido y bajan durante las pausas.</string>
     <string name="glyph_mode_mosaic">Mosaico</string>
     <string name="glyph_mosaic_help">Cada pulsación ilumina una pieza que se desvanece.</string>
+    <string name="glyph_screen_preview_help">Esta versión muestra la escritura en pantalla. La matriz trasera requiere una compilación local con el SDK de Glyph.</string>
+    <string name="keyboard_mode">Modo de teclado</string>
+    <string name="keyboard_docked">Fijo</string>
+    <string name="keyboard_one_hand_left">Mano izquierda</string>
+    <string name="keyboard_one_hand_right">Mano derecha</string>
+    <string name="keyboard_floating">Flotante</string>
+    <string name="keyboard_drag">Arrastra para mover el teclado. Toca para restablecer su posición.</string>
+    <string name="keyboard_mode_help">Elige un lado para escribir con una mano o arrastra el teclado flotante por el asa.</string>
+    <string name="glide_typing">Escritura por deslizamiento</string>
+    <string name="glide_typing_help">Desliza el dedo por las letras y levántalo para escribir una palabra. Funciona sin conexión en inglés, ruso, francés, alemán, árabe, turco, español e italiano.</string>
 </resources>

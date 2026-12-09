@@ -4,11 +4,7 @@ import android.annotation.TargetApi
 import android.content.ComponentName
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.Paint
-import android.graphics.Rect
-import android.graphics.Typeface
 import android.icu.text.BreakIterator
 import android.os.Handler
 import android.os.HandlerThread
@@ -47,7 +43,7 @@ private class MatrixGlyphSync(private val context: Context, private val device: 
         val session: Int, val preview: Boolean, val mode: GlyphMode, val effect: GlyphEffect, val shownAt: Long,
         val bitmap: Bitmap?, val symbolPixels: IntArray?
     ) {
-        val durationMs = if (mode == GlyphMode.SYMBOLS) SYMBOL_LIFETIME_MS else effect.durationMs
+        val durationMs = if (mode == GlyphMode.SYMBOLS) GLYPH_SYMBOL_LIFETIME_MS else effect.durationMs
     }
 
     private val thread = HandlerThread("NothingTypeGlyph").apply { start() }
@@ -72,10 +68,7 @@ private class MatrixGlyphSync(private val context: Context, private val device: 
     private val retryConnect = Runnable { drawPendingLetter() }
     private val connectionTimeout = Runnable { reconnect() }
     private val graphemes = BreakIterator.getCharacterInstance(Locale.ROOT)
-    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.WHITE
-        typeface = Typeface.DEFAULT_BOLD
-    }
+    private val symbolRenderer = GlyphSymbolRenderer(matrixSize)
 
     override fun start() {
         active = true
@@ -231,7 +224,7 @@ private class MatrixGlyphSync(private val context: Context, private val device: 
         val previous = display
         if (previous?.effect != tap.effect || previous.mode != tap.mode || previous.session != tap.session) effects.clear()
         effects.tap(now, tap.newLine)
-        val bitmap = tap.text?.let(::renderLetter)
+        val bitmap = tap.text?.let(symbolRenderer::render)
         val pixels = bitmap?.let {
             IntArray(matrixSize * matrixSize).apply {
                 bitmap.getPixels(this, 0, matrixSize, 0, 0, matrixSize, matrixSize)
@@ -249,7 +242,7 @@ private class MatrixGlyphSync(private val context: Context, private val device: 
         val dim = IntArray(levels.size)
         val bright = IntArray(levels.size)
         for (index in levels.indices) {
-            if (symbolPixels != null && Color.alpha(symbolPixels[index]) >= INK_THRESHOLD) continue
+            if (symbolPixels != null && Color.alpha(symbolPixels[index]) >= GLYPH_INK_THRESHOLD) continue
             when (levels[index].toInt()) {
                 1 -> dim[index] = Color.WHITE
                 2 -> bright[index] = Color.WHITE
@@ -263,8 +256,7 @@ private class MatrixGlyphSync(private val context: Context, private val device: 
         val pixels = IntArray(matrixSize * matrixSize)
         for (index in pixels.indices) {
             val letterAlpha = if (symbolPixels != null) Color.alpha(symbolPixels[index]) else 0
-            val alpha = if (letterAlpha >= INK_THRESHOLD) letterAlpha * brightness.peak / 255
-                        else maxOf(letterAlpha * brightness.peak / 255, brightness.effect(levels?.get(index) ?: 0))
+            val alpha = glyphPreviewAlpha(letterAlpha, levels?.get(index) ?: 0, brightness)
             pixels[index] = Color.argb(alpha, 255, 255, 255)
         }
         return pixelBitmap(pixels)
@@ -275,21 +267,6 @@ private class MatrixGlyphSync(private val context: Context, private val device: 
 
     private fun layer(bitmap: Bitmap, brightness: Int) =
         GlyphMatrixObject.Builder().setImageSource(bitmap).setBrightness(brightness).build()
-
-    private fun renderLetter(text: String): Bitmap {
-        val bitmap = Bitmap.createBitmap(matrixSize, matrixSize, Bitmap.Config.ARGB_8888)
-        val bounds = Rect()
-        paint.textSize = matrixSize * 0.68f
-        paint.getTextBounds(text, 0, text.length, bounds)
-        val available = matrixSize * 0.84f
-        if (bounds.width() > available || bounds.height() > available) {
-            paint.textSize *= available / maxOf(bounds.width(), bounds.height())
-            paint.getTextBounds(text, 0, text.length, bounds)
-        }
-        Canvas(bitmap).drawText(text, matrixSize / 2f - bounds.exactCenterX(),
-            matrixSize / 2f - bounds.exactCenterY(), paint)
-        return bitmap
-    }
 
     private fun closeFrame() {
         display = null
@@ -317,9 +294,7 @@ private class MatrixGlyphSync(private val context: Context, private val device: 
 
     companion object {
         private const val TAG = "NothingTypeGlyph"
-        private const val INK_THRESHOLD = 95
         private const val FRAME_INTERVAL_MS = 50L
-        private const val SYMBOL_LIFETIME_MS = 650L
         private const val PENDING_LIFETIME_MS = 1800L
         private const val CONNECT_TIMEOUT_MS = 900L
         private const val RETRY_INTERVAL_MS = 160L

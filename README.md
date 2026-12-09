@@ -1,38 +1,56 @@
-<p align="center"><img src="design/logo/icon-512.png" width="104" alt="Nothing Type"></p>
+<p align="center"><img src="design/logo/icon-512.png" width="112" alt="Nothing Type icon"></p>
 
 # Nothing Type
 
-An independent, offline-first Android keyboard inspired by Nothing OS. Android 8.0+ · Nine languages · MIT.
+A Nothing-inspired Android keyboard with offline gesture typing, movable layouts and Glyph Sync. Free and open source under the MIT license. Runs on Android 8.0 and later.
 
-[Download APK](https://github.com/CVRSPOTTED/nothing-type/releases/latest) · [Setup and FAQ](docs/SETUP.md) · [Changelog](CHANGELOG.md) · [Русский](README.ru.md)
+[Download APK](https://github.com/CVRSPOTTED/nothing-type/releases/latest) · [Version history](https://github.com/CVRSPOTTED/nothing-type/releases) · [Setup and FAQ](docs/SETUP.md) · [Русский](README.ru.md)
 
-| Section | What you get |
-| --- | --- |
-| **Typing** | Nine layouts with offline suggestions and autocorrect, a personal dictionary, Backspace undo, KLC import, and optional Android dictation. |
-| **Language switching** | Hold Space and swipe left or right. A globe key is available in Settings. |
-| **Appearance** | Dark, Light and Bauhaus-inspired NP2(a)SE. Four accents, Roboto, Geist and Ndot import. Adjustable key size, spacing and placement. |
-| **Glyph Sync** | Preview six animations on Phone (3) and Phone (4a) Pro matrix layouts. Rear-matrix output uses a separate local SDK build. [Build guide](docs/BUILD.md#glyph-sync-на-nothing-phone-3) |
-| **Privacy** | No account or typing history. The Android speech service may use the network. [Privacy policy](PRIVACY.md) |
+## Why Nothing Type?
+
+- **Glide to write a word.** Swipe from letter to letter and lift your finger. Choose an alternative in the suggestion strip or press Backspace to undo the last glide word. Recognition uses the active layout and its local dictionary.
+- **Bring the keys within reach.** Dock the keyboard, pin it to either side for one-handed use, or drag the floating keyboard by its handle. It remembers where you leave it. The layout icon in the toolbar opens the mode picker.
+- **Make typing visible with Glyph Sync.** Show the latest letter or digit with Sparks, or run one of six animations without text. The Glyph tab has a master switch, brightness and previews for Phone (3) and Phone (4a) Pro. A local build with Nothing’s SDK enables the rear matrix. [Glyph Sync build guide](docs/BUILD.md#glyph-sync-на-nothing-phone-3)
+- **Make the keyboard feel like yours.** Dark, Light and NP2(a)SE themes, four accent options for Enter and Backspace, Roboto, Geist and Ndot font import. Adjust key height, spacing, corner radius, character size and navigation clearance.
+- **Keep typing local.** Offline dictionaries power suggestions and autocorrect. Nothing Type has no account, advertising SDK, typing history or Internet permission. Optional dictation runs through Android’s speech service, which can be restricted to its on-device recognizer. [Privacy policy](PRIVACY.md)
 
 ## Screenshots
 
 <p align="center">
-  <img src="screenshots/0.8.0/enable.png" width="205" alt="Keyboard activation">
-  <img src="screenshots/0.8.0/settings.png" width="205" alt="Keyboard languages and placement">
-  <img src="screenshots/0.8.0/style.png" width="205" alt="Themes, fonts and accents">
+  <img src="screenshots/1.1.0/glide.png" width="205" alt="Gliding across letter keys with the gesture trail">
+  <img src="screenshots/1.1.0/one-hand.png" width="205" alt="Keyboard docked to the right for one-handed typing">
+  <img src="screenshots/1.1.0/floating.png" width="205" alt="Floating keyboard with a drag handle">
+  <img src="screenshots/1.1.0/glyph.png" width="205" alt="Glyph Sync controls and preview">
 </p>
 
-Screenshots show the 0.8.0 interface on Phone (3).
+## Typing tools
 
-## Downloads and verification
-
-Install the signed APK, open Nothing Type, then enable and select it as your keyboard. Use the SHA-256 file attached to the release to verify the download.
-
-| Resource | Link |
+| Feature | Details |
 | --- | --- |
-| Stable release and SHA-256 | [GitHub Releases](https://github.com/CVRSPOTTED/nothing-type/releases/latest) |
-| Build and testing | [Build instructions](docs/BUILD.md) · [Android checks](docs/TESTING.md) |
-| F-Droid build recipe | [Metadata](fdroid/metadata/dev.nothingtype.keyboard.yml) |
-| License and assets | [MIT](LICENSE) · [Third-party licenses](THIRD_PARTY.md) |
+| Built-in layouts | English, Russian, French, German, Hindi, Arabic, Turkish, Spanish and Italian. The app language is independent of the keyboard language. |
+| Swipe typing | English, Russian, French, German, Arabic, Turkish, Spanish and Italian. Turn it on in **Settings → Input → Glide typing**. |
+| Suggestions and autocorrect | Offline completions and conservative typo correction across all nine built-in layouts. Backspace can undo an automatic correction. Add up to 500 personal words manually. |
+| Layout switching and cursor | Hold Space and swipe left or right to change languages, or enable a globe key. A short horizontal slide on Space moves the cursor. |
+| Symbols and layout import | Long-press for alternate symbols, open the emoji panel, toggle the number row or import a KLC layout. |
+| Voice and feedback | Optional Android dictation, microphone control and haptics. |
 
-The repository index takes inspiration from [Nothing Archive](https://github.com/spike0en/nothing_archive).
+## Nothing Type and Gboard
+
+| | Nothing Type | Gboard |
+| --- | --- | --- |
+| Glide typing | Offline dictionaries for eight languages, alternative words and Backspace undo | Glide typing on supported languages |
+| Keyboard placement | Docked, left or right one-handed, and a draggable floating keyboard | One-handed, floating and resizing options |
+| Customization | Nothing-inspired themes, adjustable key geometry, Ndot import and KLC import | Themes, resizing and additional input tools such as handwriting |
+| Voice and advanced tools | Android speech recognition with an optional on-device-only mode | Voice typing and additional features that depend on language, device and availability |
+| Glyph Matrix | Letters, digits and typing animations. Rear output through a local SDK build | No Glyph Matrix integration described in Google’s feature guides |
+| Source and local processing | MIT-licensed source, offline typing dictionaries and no app Internet permission | Google Play distribution with its own privacy and data controls |
+
+Sources for Gboard features. [Google’s Gboard overview](https://www.android.com/gboard/) · [Glide typing help](https://support.google.com/gboard/answer/2811346) · [Google Play feature list](https://play.google.com/store/apps/details?id=com.google.android.inputmethod.latin&hl=en)
+
+## Install and build
+
+1. Download the signed APK and its SHA-256 checksum from [GitHub Releases](https://github.com/CVRSPOTTED/nothing-type/releases/latest).
+2. Open Nothing Type, tap **Enable Nothing Type**, then select it as your keyboard.
+3. Open **Settings** to enable glide typing. Use the layout icon on the keyboard to choose its position.
+
+[Build from source](docs/BUILD.md) · [Android testing](docs/TESTING.md) · [F-Droid build recipe](fdroid/metadata/dev.nothingtype.keyboard.yml) · [License and third-party assets](THIRD_PARTY.md)

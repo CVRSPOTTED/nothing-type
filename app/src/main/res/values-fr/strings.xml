@@ -172,4 +172,14 @@
     <string name="glyph_rhythm_help">Les barres montent en tapant vite et descendent pendant les pauses.</string>
     <string name="glyph_mode_mosaic">Mosaïque</string>
     <string name="glyph_mosaic_help">Chaque frappe allume une case qui disparaît progressivement.</string>
+    <string name="glyph_screen_preview_help">Cette version affiche la saisie à l\'écran. La matrice arrière nécessite une version locale avec le SDK Glyph.</string>
+    <string name="keyboard_mode">Mode du clavier</string>
+    <string name="keyboard_docked">Ancré</string>
+    <string name="keyboard_one_hand_left">Main gauche</string>
+    <string name="keyboard_one_hand_right">Main droite</string>
+    <string name="keyboard_floating">Flottant</string>
+    <string name="keyboard_drag">Faites glisser le clavier. Touchez pour réinitialiser sa position.</string>
+    <string name="keyboard_mode_help">Choisissez un côté pour taper à une main ou déplacez le clavier flottant avec sa poignée.</string>
+    <string name="glide_typing">Saisie gestuelle</string>
+    <string name="glide_typing_help">Glissez sur les lettres, puis relevez le doigt pour saisir un mot. Disponible hors ligne en anglais, russe, français, allemand, arabe, turc, espagnol et italien.</string>
 </resources>

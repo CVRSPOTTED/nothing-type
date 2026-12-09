@@ -46,6 +46,8 @@ enum class KeyboardAccent(val color: Int?, val ink: Int = Color.WHITE) {
 
 enum class LanguageSwitch { BUTTON, SPACE_SWIPE }
 
+enum class KeyboardPlacement { DOCKED, LEFT, RIGHT, FLOATING }
+
 class Preferences(context: Context) {
     private val data = context.getSharedPreferences("keyboard", Context.MODE_PRIVATE)
 
@@ -212,6 +214,20 @@ class Preferences(context: Context) {
 
     private fun number(key: String, default: Int, range: IntRange) = data.getInt(key, default).coerceIn(range)
     private fun save(key: String, value: Int, range: IntRange) { data.edit().putInt(key, value.coerceIn(range)).apply() }
+    var placement: KeyboardPlacement
+        get() = KeyboardPlacement.entries.firstOrNull { it.name == data.getString("placement_mode", null) }
+            ?: KeyboardPlacement.DOCKED
+        set(value) { data.edit().putString("placement_mode", value.name).apply() }
+    internal val floatingX get() = number("floating_x", 500, 0..1000) / 1000f
+    internal val floatingY get() = number("floating_y", 750, 0..1000) / 1000f
+    internal fun saveFloatingPosition(x: Float, y: Float) {
+        data.edit().putInt("floating_x", (x.coerceIn(0f, 1f) * 1000).toInt())
+            .putInt("floating_y", (y.coerceIn(0f, 1f) * 1000).toInt()).apply()
+    }
+    var glideTyping: Boolean
+        get() = data.getBoolean("glide_typing", false)
+        set(value) { data.edit().putBoolean("glide_typing", value).apply() }
+
     var navigationReserve: Int
         get() = if (data.contains("bottom_reserve")) number("bottom_reserve", 56, 0..180)
             else number("nav_reserve", 48, 0..80) + number("lift", 8, 0..100)
@@ -251,6 +267,7 @@ class Preferences(context: Context) {
         set(value) { data.edit().putBoolean("ambient", value).apply() }
     fun resetPlacement() {
         data.edit().remove("bottom_reserve").remove("lift").remove("nav_reserve").remove("width").remove("side")
-            .remove("alignment").remove("land_height").apply()
+            .remove("alignment").remove("land_height").remove("placement_mode")
+            .remove("floating_x").remove("floating_y").apply()
     }
 }

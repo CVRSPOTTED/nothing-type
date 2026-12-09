@@ -3,6 +3,10 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 val glyphMatrixSdk = providers.gradleProperty("glyphMatrixSdk").orNull
+val localGlyphRelease = providers.gradleProperty("localGlyphRelease").orNull == "true"
+val standaloneGlyph = providers.gradleProperty("standaloneGlyph").orNull == "true"
+require(!standaloneGlyph || glyphMatrixSdk != null) { "standaloneGlyph requires glyphMatrixSdk" }
+require(!localGlyphRelease || glyphMatrixSdk != null) { "localGlyphRelease requires glyphMatrixSdk" }
 
 android {
     namespace = "dev.nothingtype"
@@ -10,10 +14,11 @@ android {
     buildToolsVersion = "36.0.0"
     defaultConfig {
         applicationId = "dev.nothingtype.keyboard"
+        manifestPlaceholders["keyboardAppLabel"] = "@string/app_name"
         minSdk = 26
         targetSdk = 36
-        versionCode = 13
-        versionName = "1.0.0"
+        versionCode = 14
+        versionName = "1.1.0"
         testApplicationId = "dev.nothingtype.testing"
         testInstrumentationRunner = "dev.nothingtype.testing.EditorSmokeInstrumentation"
     }
@@ -28,7 +33,10 @@ android {
     }
     buildFeatures { buildConfig = true }
     defaultConfig.buildConfigField("boolean", "GLYPH_SYNC", "false")
-    sourceSets.getByName("release").java.srcDir("src/noGlyphSync/java")
+    sourceSets.getByName("release").apply {
+        java.srcDir(if (localGlyphRelease) "src/glyphSync/java" else "src/noGlyphSync/java")
+        if (localGlyphRelease) manifest.srcFile("src/glyphRelease/AndroidManifest.xml")
+    }
     sourceSets.getByName("debug").apply {
         java.srcDir(if (glyphMatrixSdk != null) "src/glyphSync/java" else "src/noGlyphSync/java")
         if (glyphMatrixSdk != null) manifest.srcFile("src/glyphSync/AndroidManifest.xml")
@@ -49,9 +57,14 @@ android {
     }
     buildTypes {
         getByName("debug") {
+            if (standaloneGlyph) {
+                applicationIdSuffix = ".glyph"
+                manifestPlaceholders["keyboardAppLabel"] = "Nothing Type Glyph"
+            }
             if (glyphMatrixSdk != null) buildConfigField("boolean", "GLYPH_SYNC", "true")
         }
         getByName("release") {
+            if (localGlyphRelease) buildConfigField("boolean", "GLYPH_SYNC", "true")
             if (ownerKeystore != null) signingConfig = signingConfigs.getByName("owner")
         }
     }
@@ -61,6 +74,7 @@ dependencies {
         val sdk = file(glyphMatrixSdk)
         require(sdk.isFile) { "Glyph Matrix SDK AAR not found: ${sdk.path}" }
         add("debugImplementation", files(sdk))
+        if (localGlyphRelease) add("releaseImplementation", files(sdk))
     }
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.14.1")

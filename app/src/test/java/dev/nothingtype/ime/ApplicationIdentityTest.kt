@@ -14,7 +14,14 @@ import org.robolectric.annotation.Config
 class ApplicationIdentityTest {
     @Test fun systemIdentityAndLauncherUseNothingType() {
         val app = RuntimeEnvironment.getApplication()
-        assertEquals("dev.nothingtype.keyboard", app.packageName)
+        val label = when (app.packageName) {
+            "dev.nothingtype.keyboard" -> "Nothing Type"
+            "dev.nothingtype.keyboard.glyph" -> "Nothing Type Glyph"
+            else -> error("Unexpected package ID: ${app.packageName}")
+        }
+        val service = app.packageManager.getServiceInfo(ComponentName(app, NothingTypeIme::class.java), 0)
+        assertEquals(label, app.applicationInfo.loadLabel(app.packageManager).toString())
+        assertEquals(label, service.loadLabel(app.packageManager).toString())
         val launch = app.packageManager.getLaunchIntentForPackage(app.packageName)
         assertEquals("dev.nothingtype.app.MainActivity", launch?.component?.className)
     }

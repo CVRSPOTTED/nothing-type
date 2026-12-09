@@ -55,6 +55,29 @@ class SettingsAccessibilityTest {
         }
         activity.finish()
     }
+    @Test fun glyphTabOffersTypingAndBothModesWithoutHardwareSdk() {
+        val activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        val root = activity.findViewById<ViewGroup>(android.R.id.content)
+        buttons(root).single { it.contentDescription == activity.getString(R.string.tab_glyph) }.performClick()
+        fun descendants(view: View): List<View> = listOf(view) + if (view is ViewGroup) {
+            (0 until view.childCount).flatMap { descendants(view.getChildAt(it)) }
+        } else emptyList()
+        val toggle = descendants(root).filterIsInstance<android.widget.CompoundButton>().single()
+        val editor = descendants(root).filterIsInstance<android.widget.EditText>().single()
+        assertEquals(View.GONE, editor.visibility)
+        assertFalse(toggle.isChecked)
+        toggle.performClick()
+        assertEquals(View.VISIBLE, editor.visibility)
+        assertTrue(Preferences(activity).glyphSync)
+        buttons(root).single { it.text == activity.getString(R.string.glyph_mode_animation) }.performClick()
+        assertEquals(dev.nothingtype.settings.GlyphMode.ANIMATION, Preferences(activity).glyphMode)
+        buttons(root).single { it.text == activity.getString(R.string.glyph_mode_symbols) }.performClick()
+        assertEquals(dev.nothingtype.settings.GlyphMode.SYMBOLS, Preferences(activity).glyphMode)
+        toggle.performClick()
+        assertEquals(View.GONE, editor.visibility)
+        activity.finish()
+    }
+
     @Test fun settingsAndSelectedTabSurviveActivityRecreation() {
         val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
         val activity = controller.get()

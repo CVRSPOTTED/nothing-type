@@ -172,4 +172,14 @@
     <string name="glyph_rhythm_help">Le barre salgono quando scrivi più velocemente e scendono durante le pause.</string>
     <string name="glyph_mode_mosaic">Mosaico</string>
     <string name="glyph_mosaic_help">Ogni tocco illumina un tassello che si spegne lentamente.</string>
+    <string name="glyph_screen_preview_help">Questa versione mostra la digitazione sullo schermo. La matrice posteriore richiede una build locale con il Glyph SDK.</string>
+    <string name="keyboard_mode">Modalità tastiera</string>
+    <string name="keyboard_docked">Ancorata</string>
+    <string name="keyboard_one_hand_left">Mano sinistra</string>
+    <string name="keyboard_one_hand_right">Mano destra</string>
+    <string name="keyboard_floating">Mobile</string>
+    <string name="keyboard_drag">Trascina per spostare la tastiera. Tocca per reimpostarne la posizione.</string>
+    <string name="keyboard_mode_help">Scegli un lato per digitare con una mano o trascina la tastiera mobile dalla maniglia.</string>
+    <string name="glide_typing">Digitazione a scorrimento</string>
+    <string name="glide_typing_help">Scorri sulle lettere e solleva il dito per inserire una parola. Disponibile offline in inglese, russo, francese, tedesco, arabo, turco, spagnolo e italiano.</string>
 </resources>

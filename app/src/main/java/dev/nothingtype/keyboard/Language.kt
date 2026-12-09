@@ -16,5 +16,6 @@ enum class Language(val title: String, val tag: String, val space: String) {
 
     val locale: Locale get() = Locale.forLanguageTag(tag)
     val hasDictionary: Boolean get() = this != CUSTOM
+    val supportsGlide: Boolean get() = hasDictionary && this != HI
     val usesCase: Boolean get() = this != AR && this != HI
 }

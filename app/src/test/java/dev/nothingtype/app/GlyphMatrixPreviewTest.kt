@@ -7,6 +7,8 @@ import android.graphics.Color
 import android.widget.FrameLayout
 import dev.nothingtype.ime.GlyphPreviewFrames
 import dev.nothingtype.settings.GlyphDevice
+import dev.nothingtype.settings.GlyphEffect
+import dev.nothingtype.settings.GlyphMode
 import dev.nothingtype.settings.Preferences
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -36,6 +38,28 @@ class GlyphMatrixPreviewTest {
         assertEquals(GlyphDevice.PHONE_4A_PRO, Preferences(context).glyphPreviewDevice)
     }
 
+
+    @Test fun offlineTypingShowsLettersAndDigitsAndClearsThePreview() {
+        val controller = Robolectric.buildActivity(Activity::class.java).setup()
+        val activity = controller.get()
+        val preview = GlyphMatrixPreview(activity, GlyphDevice.PHONE_4A_PRO)
+        activity.setContentView(preview)
+        preview.layout(0, 0, 112, 112)
+        fun snapshot(): Bitmap = Bitmap.createBitmap(112, 112, Bitmap.Config.ARGB_8888).also { preview.draw(Canvas(it)) }
+        try {
+            val idle = snapshot()
+            preview.playTyping("A", GlyphMode.SYMBOLS, GlyphEffect.PULSE, 100)
+            val letter = snapshot()
+            assertTrue(!idle.sameAs(letter))
+            preview.playTyping("7", GlyphMode.SYMBOLS, GlyphEffect.PULSE, 100)
+            val digit = snapshot()
+            assertTrue(!idle.sameAs(digit) && !letter.sameAs(digit))
+            preview.stopDemo()
+            assertTrue(idle.sameAs(snapshot()))
+        } finally {
+            controller.pause().stop().destroy()
+        }
+    }
 
     @Test fun previewLightsTheFramePixelsAndClearsThemWhenTheFrameCloses() {
         val controller = Robolectric.buildActivity(Activity::class.java).setup()

@@ -1,0 +1,1 @@
+Offline glide typing with word suggestions and Backspace undo. Use either one-handed layout or move the floating keyboard anywhere on screen. The Glyph tab includes its on/off switch and live preview for letters, digits and animations.
